@@ -7,6 +7,7 @@ import type {
   IndicatorConfig,
   Language,
   MagnetMode,
+  PriceAlert,
   RightPanelTab,
   Theme,
   Timeframe,
@@ -30,6 +31,7 @@ interface WorkspaceState {
   indicatorsBySymbol: Record<string, IndicatorConfig[]>;
   drawingsBySymbol: Record<string, DrawingObject[]>;
   notesBySymbol: Record<string, string>;
+  alertsBySymbol: Record<string, PriceAlert[]>;
 
   // Ephemeral UI state
   activeTool: DrawingTool;
@@ -92,6 +94,11 @@ interface WorkspaceState {
   // Notes actions
   setNoteForSymbol: (symbol: string, note: string) => void;
 
+  // Alerts actions
+  addAlert: (symbol: string, alert: PriceAlert) => void;
+  removeAlert: (symbol: string, id: string) => void;
+  triggerAlertsForPrice: (symbol: string, price: number) => PriceAlert[];
+
   // Workspace export/import/reset
   getSnapshot: () => WorkspaceData;
   importWorkspace: (incoming: WorkspaceData, mode: 'merge' | 'replace') => void;
@@ -110,6 +117,7 @@ function persistState(state: WorkspaceState, setWarning: () => void) {
       indicatorsBySymbol: state.indicatorsBySymbol,
       drawingsBySymbol: state.drawingsBySymbol,
       notesBySymbol: state.notesBySymbol,
+      alertsBySymbol: state.alertsBySymbol,
     },
     setWarning
   );
@@ -162,6 +170,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
     indicatorsBySymbol: initial.indicatorsBySymbol,
     drawingsBySymbol: initial.drawingsBySymbol,
     notesBySymbol: initial.notesBySymbol,
+    alertsBySymbol: initial.alertsBySymbol ?? {},
 
     activeTool: 'cursor',
     selectedDrawingId: null,
@@ -475,6 +484,50 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       schedulePersist();
     },
 
+    addAlert: (symbol, alert) => {
+      set((s) => ({
+        alertsBySymbol: {
+          ...s.alertsBySymbol,
+          [symbol]: [...(s.alertsBySymbol[symbol] ?? []), alert],
+        },
+      }));
+      schedulePersist();
+    },
+
+    removeAlert: (symbol, id) => {
+      set((s) => ({
+        alertsBySymbol: {
+          ...s.alertsBySymbol,
+          [symbol]: (s.alertsBySymbol[symbol] ?? []).filter((a) => a.id !== id),
+        },
+      }));
+      schedulePersist();
+    },
+
+    triggerAlertsForPrice: (symbol, price) => {
+      const list = get().alertsBySymbol[symbol] ?? [];
+      const fired: PriceAlert[] = [];
+      const next = list.map((a) => {
+        if (a.triggered) return a;
+        const crossed =
+          (a.direction === 'above' && price >= a.price) ||
+          (a.direction === 'below' && price <= a.price);
+        if (crossed) {
+          const updated = { ...a, triggered: true };
+          fired.push(updated);
+          return updated;
+        }
+        return a;
+      });
+      if (fired.length > 0) {
+        set((s) => ({
+          alertsBySymbol: { ...s.alertsBySymbol, [symbol]: next },
+        }));
+        schedulePersist();
+      }
+      return fired;
+    },
+
     getSnapshot: () => {
       const s = get();
       return {
@@ -485,6 +538,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         indicatorsBySymbol: s.indicatorsBySymbol,
         drawingsBySymbol: s.drawingsBySymbol,
         notesBySymbol: s.notesBySymbol,
+        alertsBySymbol: s.alertsBySymbol,
       };
     },
 
@@ -497,6 +551,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           indicatorsBySymbol: incoming.indicatorsBySymbol,
           drawingsBySymbol: incoming.drawingsBySymbol,
           notesBySymbol: incoming.notesBySymbol,
+          alertsBySymbol: incoming.alertsBySymbol ?? {},
           selectedDrawingId: null,
           undoStack: {},
           redoStack: {},
@@ -563,6 +618,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         indicatorsBySymbol: fresh.indicatorsBySymbol,
         drawingsBySymbol: fresh.drawingsBySymbol,
         notesBySymbol: fresh.notesBySymbol,
+        alertsBySymbol: fresh.alertsBySymbol ?? {},
         selectedDrawingId: null,
         undoStack: {},
         redoStack: {},

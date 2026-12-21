@@ -60,6 +60,7 @@ import { renderDrawing, renderRulerOverlay } from '../../features/drawings/rende
 import { getTimeframeSeconds } from '../../features/market/providers/coinbase';
 import { FloatingToolbar } from './FloatingToolbar';
 import { Eye, EyeOff, Trash2 } from 'lucide-react';
+import { ChartContextMenu } from './ChartContextMenu';
 import type { RangePreset } from '../layout/BottomBar';
 
 export interface TradingChartHandle {
@@ -93,6 +94,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       updateIndicator,
       removeIndicator,
       toggleShowVolume,
+      addAlert,
       showToast,
     } = useWorkspaceStore();
 
@@ -117,6 +119,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     const [previewAnchor, setPreviewAnchor] = useState<DrawingAnchor | null>(null);
     const [rulerStart, setRulerStart] = useState<DrawingAnchor | null>(null);
     const [rulerEnd, setRulerEnd] = useState<DrawingAnchor | null>(null);
+    const [ctxMenu, setCtxMenu] = useState<{
+      x: number;
+      y: number;
+      time: number;
+      price: number;
+      drawingId: string | null;
+      drawingLocked?: boolean;
+    } | null>(null);
 
     // Drag state for moving/resizing drawings or freehand brush
     const dragRef = useRef<{
@@ -1282,10 +1292,51 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     const changePct =
       displayCandle && displayCandle.open > 0 ? (change / displayCandle.open) * 100 : 0;
 
+    const handleContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const time = xToTime(mx) ?? candlesRef.current[candlesRef.current.length - 1]?.time ?? Math.floor(Date.now() / 1000);
+      const price = yToPrice(my) ?? candlesRef.current[candlesRef.current.length - 1]?.close ?? 0;
+
+      let hitDrawing: DrawingObject | null = null;
+      for (let i = visibleDrawings.length - 1; i >= 0; i--) {
+        const drw = visibleDrawings[i];
+        const pts = drw.anchors
+          .map((a) => {
+            const x = timeToX(a.time);
+            const y = priceToY(a.price);
+            return x !== null && y !== null ? { x, y } : null;
+          })
+          .filter((p): p is Point => p !== null);
+        if (hitTestDrawing(drw, { x: mx, y: my }, pts, rect.width, rect.height).hit) {
+          hitDrawing = drw;
+          break;
+        }
+      }
+
+      if (hitDrawing) setSelectedDrawingId(hitDrawing.id);
+      setCtxMenu({
+        x: e.clientX,
+        y: e.clientY,
+        time,
+        price,
+        drawingId: hitDrawing?.id ?? null,
+        drawingLocked: hitDrawing?.locked,
+      });
+    };
+
     return (
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
         {/* Main price chart pane */}
-        <div className="flex-1 relative min-h-0" ref={containerRef}>
+        <div
+          className="flex-1 relative min-h-0"
+          ref={containerRef}
+          onContextMenu={handleContextMenu}
+        >
           {/* OHLC + TradingView-style stacked Indicator Legend overlay */}
           <div className="pointer-events-none absolute top-2 left-3 z-20 flex flex-col items-start gap-0.5 text-[12px]">
             {/* Symbol + Timeframe + OHLC Row */}
@@ -1478,6 +1529,95 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
             </span>
             <div ref={atrContainerRef} className="w-full h-full" />
           </div>
+        )}
+
+        {/* Right-click Context Menu */}
+        {ctxMenu && (
+          <ChartContextMenu
+            x={ctxMenu.x}
+            y={ctxMenu.y}
+            price={ctxMenu.price}
+            drawingId={ctxMenu.drawingId}
+            drawingLocked={ctxMenu.drawingLocked}
+            onClose={() => setCtxMenu(null)}
+            onAddHLine={() =>
+              addDrawing(item.symbol, {
+                id: `drw_${Date.now()}_hl`,
+                tool: 'horizontal_line',
+                anchors: [{ time: ctxMenu.time, price: ctxMenu.price }],
+                style: { ...DEFAULT_DRAWING_STYLE, color: '#f59e0b', lineWidth: 1 },
+                visible: true,
+                locked: false,
+                visibleTimeframes: ['all'],
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+              })
+            }
+            onAddPriceLabel={() =>
+              addDrawing(item.symbol, {
+                id: `drw_${Date.now()}_pl`,
+                tool: 'price_label',
+                anchors: [{ time: ctxMenu.time, price: ctxMenu.price }],
+                style: { ...DEFAULT_DRAWING_STYLE, color: '#2962ff', fontSize: 12 },
+                visible: true,
+                locked: false,
+                visibleTimeframes: ['all'],
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+              })
+            }
+            onAddAlert={() => {
+              const lastPrice = candlesRef.current[candlesRef.current.length - 1]?.close ?? ctxMenu.price;
+              const direction = ctxMenu.price >= lastPrice ? 'above' : 'below';
+              addAlert(item.symbol, {
+                id: `alrt_${Date.now()}`,
+                symbol: item.symbol,
+                price: ctxMenu.price,
+                direction,
+                triggered: false,
+                createdAt: Date.now(),
+              });
+              showToast(`${t.alertCreated}: ${item.symbol} ${direction === 'above' ? '≥' : '≤'} ${formatPrice(ctxMenu.price)}`);
+            }}
+            onResetView={() => chartRef.current?.timeScale().fitContent()}
+            onScreenshot={() => {
+              const chart = chartRef.current;
+              if (!chart) return;
+              const shot = chart.takeScreenshot();
+              const link = document.createElement('a');
+              link.download = `${item.symbol}-${preferences.activeTimeframe}.png`;
+              link.href = shot.toDataURL('image/png');
+              link.click();
+              showToast(t.copiedPng);
+            }}
+            onToggleLock={
+              ctxMenu.drawingId
+                ? () =>
+                    updateDrawing(
+                      item.symbol,
+                      ctxMenu.drawingId as string,
+                      { locked: !ctxMenu.drawingLocked },
+                      true
+                    )
+                : undefined
+            }
+            onHideDrawing={
+              ctxMenu.drawingId
+                ? () =>
+                    updateDrawing(
+                      item.symbol,
+                      ctxMenu.drawingId as string,
+                      { visible: false },
+                      true
+                    )
+                : undefined
+            }
+            onDeleteDrawing={
+              ctxMenu.drawingId
+                ? () => deleteDrawing(item.symbol, ctxMenu.drawingId as string)
+                : undefined
+            }
+          />
         )}
       </div>
     );

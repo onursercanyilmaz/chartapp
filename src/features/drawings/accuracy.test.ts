@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Candle, DrawingObject } from '../../types';
 import {
   computeLinearRegression,
+  computeRiskReward,
   hitTestDrawing,
   type Point,
 } from './geometry';
@@ -212,6 +213,25 @@ describe('Drawing Tools Mathematical Accuracy & Integrity', () => {
       const pr = makeDrw('price_range');
       expect(hitTestDrawing(pr, { x: 150, y: 150 }, [{ x: 100, y: 100 }, { x: 200, y: 200 }], 800, 600).hit).toBe(true);
       expect(hitTestDrawing(pr, { x: 400, y: 400 }, [{ x: 100, y: 100 }, { x: 200, y: 200 }], 800, 600).hit).toBe(false);
+    });
+  });
+
+  describe('Long/Short Risk-to-Reward Ratio', () => {
+    it('computes exact independent TP, SL and R:R for Long and Short positions', () => {
+      // Long: Entry 2600, TP 2690 (+90), SL 2570 (-30) => R:R = 3.0
+      const longRR = computeRiskReward(2600, 2690, 2570);
+      expect(longRR.reward).toBeCloseTo(90);
+      expect(longRR.risk).toBeCloseTo(30);
+      expect(longRR.rr).toBeCloseTo(3);
+      expect(longRR.tpPct).toBeCloseTo((90 / 2600) * 100, 4);
+      expect(longRR.slPct).toBeCloseTo((30 / 2600) * 100, 4);
+
+      // Short: Entry 2600, TP 2520 (80), SL 2640 (40) => R:R = 2.0
+      const shortRR = computeRiskReward(2600, 2520, 2640);
+      expect(shortRR.rr).toBeCloseTo(2);
+
+      // Zero risk guard (no Infinity / NaN)
+      expect(computeRiskReward(2600, 2700, 2600).rr).toBe(0);
     });
   });
 });

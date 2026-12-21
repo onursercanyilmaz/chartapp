@@ -22,6 +22,8 @@ describe('UI Components Integration', () => {
         onOpenIndicators={() => {}}
         onOpenBackup={() => {}}
         onScreenshot={() => {}}
+        onToggleReplay={() => {}}
+        replayActive={false}
         connectionStatus="live"
         activeProvider="binance"
       />

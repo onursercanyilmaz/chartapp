@@ -12,7 +12,7 @@ Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, ind
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff.svg)
-![Tests](https://img.shields.io/badge/Tests-60%20passed-26a69a.svg)
+![Tests](https://img.shields.io/badge/Tests-62%20passed-26a69a.svg)
 ![Zero API Keys](https://img.shields.io/badge/API%20Keys-Gerekmez-26a69a.svg)
 
 </div>

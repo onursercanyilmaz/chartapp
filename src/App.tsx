@@ -14,6 +14,7 @@ import {
   TradingChart,
   type TradingChartHandle,
 } from './components/chart/TradingChart';
+import { BarReplayBar } from './components/chart/BarReplayBar';
 import { RightPanel } from './components/watchlist/RightPanel';
 import { SymbolSearchModal } from './components/modals/SymbolSearchModal';
 import { BackupModal } from './components/modals/BackupModal';
@@ -45,10 +46,46 @@ export function App() {
   const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [indicatorsModalOpen, setIndicatorsModalOpen] = useState(false);
 
+  // Bar Replay (Backtest) state
+  const [replayActive, setReplayActive] = useState(false);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
+
   const activeItem: WatchlistItem = useMemo(() => {
     const found = watchlist.find((w) => w.symbol === preferences.activeSymbol);
     if (found) return found;
-    return (
+    // Bar Replay playback timer
+  useEffect(() => {
+    if (!replayActive || !replayPlaying) return;
+    const ms = Math.max(120, Math.round(700 / replaySpeed));
+    const timer = window.setInterval(() => {
+      setReplayIndex((idx) => {
+        if (idx >= candles.length) {
+          setReplayPlaying(false);
+          return idx;
+        }
+        return idx + 1;
+      });
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [replayActive, replayPlaying, replaySpeed, candles.length]);
+
+  const displayedCandles =
+    replayActive && replayIndex > 0 ? candles.slice(0, replayIndex) : candles;
+
+  const handleToggleReplay = () => {
+    if (replayActive) {
+      setReplayActive(false);
+      setReplayPlaying(false);
+    } else if (candles.length > 20) {
+      setReplayIndex(Math.max(20, Math.floor(candles.length * 0.65)));
+      setReplayPlaying(false);
+      setReplayActive(true);
+    }
+  };
+
+  return (
       watchlist[0] ?? {
         symbol: 'XAUUSD',
         provider: 'binance',
@@ -85,6 +122,15 @@ export function App() {
           last,
           (incoming) => {
             if (cancelled) return;
+            // Check local price alerts on live ticks
+            const fired = useWorkspaceStore
+              .getState()
+              .triggerAlertsForPrice(activeItem.symbol, incoming.close);
+            if (fired.length > 0) {
+              const a = fired[0];
+              showToast(`${t.alertTriggered}: ${activeItem.symbol} @ ${a.price.toFixed(2)}`);
+            }
+
             setCandles((prev) => {
               if (prev.length === 0) return [incoming];
               const tail = prev[prev.length - 1];
@@ -108,7 +154,37 @@ export function App() {
 
     start();
 
-    return () => {
+    // Bar Replay playback timer
+  useEffect(() => {
+    if (!replayActive || !replayPlaying) return;
+    const ms = Math.max(120, Math.round(700 / replaySpeed));
+    const timer = window.setInterval(() => {
+      setReplayIndex((idx) => {
+        if (idx >= candles.length) {
+          setReplayPlaying(false);
+          return idx;
+        }
+        return idx + 1;
+      });
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [replayActive, replayPlaying, replaySpeed, candles.length]);
+
+  const displayedCandles =
+    replayActive && replayIndex > 0 ? candles.slice(0, replayIndex) : candles;
+
+  const handleToggleReplay = () => {
+    if (replayActive) {
+      setReplayActive(false);
+      setReplayPlaying(false);
+    } else if (candles.length > 20) {
+      setReplayIndex(Math.max(20, Math.floor(candles.length * 0.65)));
+      setReplayPlaying(false);
+      setReplayActive(true);
+    }
+  };
+
+  return () => {
       cancelled = true;
       unsubscribe();
     };
@@ -135,6 +211,36 @@ export function App() {
     }
   };
 
+  // Bar Replay playback timer
+  useEffect(() => {
+    if (!replayActive || !replayPlaying) return;
+    const ms = Math.max(120, Math.round(700 / replaySpeed));
+    const timer = window.setInterval(() => {
+      setReplayIndex((idx) => {
+        if (idx >= candles.length) {
+          setReplayPlaying(false);
+          return idx;
+        }
+        return idx + 1;
+      });
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [replayActive, replayPlaying, replaySpeed, candles.length]);
+
+  const displayedCandles =
+    replayActive && replayIndex > 0 ? candles.slice(0, replayIndex) : candles;
+
+  const handleToggleReplay = () => {
+    if (replayActive) {
+      setReplayActive(false);
+      setReplayPlaying(false);
+    } else if (candles.length > 20) {
+      setReplayIndex(Math.max(20, Math.floor(candles.length * 0.65)));
+      setReplayPlaying(false);
+      setReplayActive(true);
+    }
+  };
+
   return (
     <div className="w-screen h-screen flex flex-col bg-[var(--tv-bg)] text-[var(--tv-text)] overflow-hidden">
       {/* Storage quota warning banner */}
@@ -151,6 +257,8 @@ export function App() {
         onOpenIndicators={() => setIndicatorsModalOpen(true)}
         onOpenBackup={() => setBackupModalOpen(true)}
         onScreenshot={() => chartRef.current?.takeScreenshot()}
+        onToggleReplay={handleToggleReplay}
+        replayActive={replayActive}
         connectionStatus={connectionStatus}
         activeProvider={usedProvider}
       />
@@ -165,14 +273,14 @@ export function App() {
           <TradingChart
             ref={chartRef}
             item={activeItem}
-            candles={candles}
+            candles={displayedCandles}
             usedProvider={usedProvider}
-            isLive={isLive}
+            isLive={isLive && !replayActive}
           />
           <BottomBar
             onSelectRange={(range: RangePreset) => chartRef.current?.setRangePreset(range)}
             onUploadCsv={handleUploadCsv}
-            barsCount={candles.length}
+            barsCount={displayedCandles.length}
           />
         </div>
 
@@ -189,6 +297,24 @@ export function App() {
       {backupModalOpen && <BackupModal onClose={() => setBackupModalOpen(false)} />}
       {indicatorsModalOpen && (
         <IndicatorsModal onClose={() => setIndicatorsModalOpen(false)} />
+      )}
+
+      {/* Bar Replay Control Bar */}
+      {replayActive && (
+        <BarReplayBar
+          index={replayIndex}
+          total={candles.length}
+          playing={replayPlaying}
+          speed={replaySpeed}
+          onTogglePlay={() => setReplayPlaying((v) => !v)}
+          onPrev={() => setReplayIndex((i) => Math.max(1, i - 1))}
+          onNext={() => setReplayIndex((i) => Math.min(candles.length, i + 1))}
+          onCycleSpeed={() => setReplaySpeed((s) => (s === 1 ? 2 : s === 2 ? 5 : 1))}
+          onExit={() => {
+            setReplayActive(false);
+            setReplayPlaying(false);
+          }}
+        />
       )}
 
       {/* Toast Notification */}

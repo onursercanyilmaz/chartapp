@@ -182,6 +182,7 @@ export function createDefaultWorkspace(): WorkspaceData {
     notesBySymbol: {
       XAUUSD: '',
     },
+    alertsBySymbol: {},
   };
 }
 
@@ -301,6 +302,16 @@ const preferencesSchema = z.object({
   timezone: z.string(),
 });
 
+const priceAlertSchema = z.object({
+  id: z.string(),
+  symbol: z.string(),
+  price: z.number(),
+  direction: z.enum(['above', 'below']),
+  note: z.string().optional(),
+  triggered: z.boolean(),
+  createdAt: z.number(),
+});
+
 export const workspaceSchema = z.object({
   schemaVersion: z.number(),
   exportedAt: z.string(),
@@ -309,6 +320,7 @@ export const workspaceSchema = z.object({
   indicatorsBySymbol: z.record(z.array(indicatorSchema)),
   drawingsBySymbol: z.record(z.array(drawingSchema)),
   notesBySymbol: z.record(z.string()),
+  alertsBySymbol: z.record(z.array(priceAlertSchema)).optional(),
 });
 
 export function validateWorkspaceJson(raw: unknown): WorkspaceData | null {

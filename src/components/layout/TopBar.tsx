@@ -10,6 +10,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Redo2,
+  Rewind,
   Search,
   SlidersHorizontal,
   Sun,
@@ -39,6 +40,8 @@ interface TopBarProps {
   onOpenIndicators: () => void;
   onOpenBackup: () => void;
   onScreenshot: () => void;
+  onToggleReplay: () => void;
+  replayActive: boolean;
   connectionStatus: 'live' | 'connecting' | 'demo';
   activeProvider: string;
 }
@@ -48,6 +51,8 @@ export function TopBar({
   onOpenIndicators,
   onOpenBackup,
   onScreenshot,
+  onToggleReplay,
+  replayActive,
   connectionStatus,
   activeProvider,
 }: TopBarProps) {
@@ -213,6 +218,17 @@ export function TopBar({
       >
         <SlidersHorizontal className="w-3.5 h-3.5" />
         <span className="hidden md:inline">{t.indicators}</span>
+      </button>
+
+      {/* Bar Replay (Backtest) */}
+      <button
+        type="button"
+        onClick={onToggleReplay}
+        className={`tv-btn h-7 px-2 text-[12px] font-medium ${replayActive ? 'tv-btn-active' : ''}`}
+        title={t.barReplay}
+      >
+        <Rewind className="w-3.5 h-3.5" />
+        <span className="hidden lg:inline">{t.barReplay}</span>
       </button>
 
       <div className="w-px h-5 bg-[var(--tv-border)] mx-1" />

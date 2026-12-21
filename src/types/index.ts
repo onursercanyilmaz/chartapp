@@ -150,6 +150,16 @@ export interface UserPreferences {
   timezone: string;
 }
 
+export interface PriceAlert {
+  id: string;
+  symbol: string;
+  price: number;
+  direction: 'above' | 'below';
+  note?: string;
+  triggered: boolean;
+  createdAt: number;
+}
+
 export interface WorkspaceData {
   schemaVersion: number;
   exportedAt: string;
@@ -158,6 +168,7 @@ export interface WorkspaceData {
   indicatorsBySymbol: Record<string, IndicatorConfig[]>;
   drawingsBySymbol: Record<string, DrawingObject[]>;
   notesBySymbol: Record<string, string>;
+  alertsBySymbol?: Record<string, PriceAlert[]>;
 }
 
 export type RightPanelTab = 'watchlist' | 'objects' | 'notes';

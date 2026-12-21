@@ -370,3 +370,27 @@ export function computeLinearRegression(
     count: n,
   };
 }
+
+export interface RiskRewardResult {
+  reward: number;
+  risk: number;
+  rr: number;
+  tpPct: number;
+  slPct: number;
+}
+
+/**
+ * Exact Risk-to-Reward ratio computation for Long / Short position tools.
+ */
+export function computeRiskReward(
+  entryPrice: number,
+  tpPrice: number,
+  slPrice: number
+): RiskRewardResult {
+  const reward = Math.abs(tpPrice - entryPrice);
+  const risk = Math.abs(entryPrice - slPrice);
+  const rr = risk > 0 ? reward / risk : 0;
+  const tpPct = entryPrice > 0 ? (reward / entryPrice) * 100 : 0;
+  const slPct = entryPrice > 0 ? (risk / entryPrice) * 100 : 0;
+  return { reward, risk, rr, tpPct, slPct };
+}

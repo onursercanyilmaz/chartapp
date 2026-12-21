@@ -213,6 +213,24 @@ export interface Translations {
   proxyNote: string;
   barsLoaded: string;
   copiedPng: string;
+
+  // Context menu, alerts & replay
+  ctxAddHLine: string;
+  ctxAddPriceLabel: string;
+  ctxAddAlert: string;
+  ctxResetView: string;
+  ctxLock: string;
+  ctxUnlock: string;
+  ctxHide: string;
+  ctxDelete: string;
+  alertCreated: string;
+  alertTriggered: string;
+  barReplay: string;
+  replayExit: string;
+  replayPlay: string;
+  replayPause: string;
+  replayPrev: string;
+  replayNext: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -421,6 +439,23 @@ export const translations: Record<Language, Translations> = {
     proxyNote: 'PAXGUSDT üzerinden ücretsiz canlı altın fiyatı',
     barsLoaded: 'mum',
     copiedPng: 'Grafik PNG olarak indirildi',
+
+    ctxAddHLine: 'Bu fiyatta Yatay Çizgi ekle',
+    ctxAddPriceLabel: 'Bu fiyatta Fiyat Etiketi ekle',
+    ctxAddAlert: 'Bu fiyatta Alarm kur',
+    ctxResetView: 'Görünümü Sıfırla',
+    ctxLock: 'Çizimi Kilitle',
+    ctxUnlock: 'Kilidi Aç',
+    ctxHide: 'Çizimi Gizle',
+    ctxDelete: 'Çizimi Sil',
+    alertCreated: 'Fiyat alarmı kuruldu',
+    alertTriggered: 'ALARM TETİKLENDİ',
+    barReplay: 'Bar Replay',
+    replayExit: 'Çık',
+    replayPlay: 'Oynat',
+    replayPause: 'Duraklat',
+    replayPrev: 'Önceki mum',
+    replayNext: 'Sonraki mum',
   },
 
   en: {
@@ -628,5 +663,22 @@ export const translations: Record<Language, Translations> = {
     proxyNote: 'Free live gold feed via PAXGUSDT',
     barsLoaded: 'bars',
     copiedPng: 'Chart saved as PNG',
+
+    ctxAddHLine: 'Add Horizontal Line here',
+    ctxAddPriceLabel: 'Add Price Label here',
+    ctxAddAlert: 'Set Price Alert here',
+    ctxResetView: 'Reset View',
+    ctxLock: 'Lock Drawing',
+    ctxUnlock: 'Unlock Drawing',
+    ctxHide: 'Hide Drawing',
+    ctxDelete: 'Delete Drawing',
+    alertCreated: 'Price alert created',
+    alertTriggered: 'ALERT TRIGGERED',
+    barReplay: 'Bar Replay',
+    replayExit: 'Exit',
+    replayPlay: 'Play',
+    replayPause: 'Pause',
+    replayPrev: 'Previous bar',
+    replayNext: 'Next bar',
   },
 };

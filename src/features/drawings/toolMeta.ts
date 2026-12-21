@@ -88,13 +88,13 @@ export const TOOL_SPECS: Record<DrawingTool, ToolSpec> = {
   long_position: {
     id: 'long_position',
     group: 'prediction',
-    requiredAnchors: 2,
+    requiredAnchors: 3,
     defaultStyle: { color: '#26a69a', fillColor: '#26a69a', fillOpacity: 0.22, lineWidth: 1 },
   },
   short_position: {
     id: 'short_position',
     group: 'prediction',
-    requiredAnchors: 2,
+    requiredAnchors: 3,
     defaultStyle: { color: '#ef5350', fillColor: '#ef5350', fillOpacity: 0.22, lineWidth: 1 },
   },
   price_range: {

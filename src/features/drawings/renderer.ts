@@ -2,6 +2,7 @@ import type { Candle, DrawingAnchor, DrawingObject, LineStyle } from '../../type
 import { formatPrice } from '../market/marketService';
 import {
   computeLinearRegression,
+  computeRiskReward,
   formatDuration,
   hexToRgba,
   type Point,
@@ -557,13 +558,25 @@ export function renderDrawing(
       if (!p1 || !a1) break;
       const isLong = drawing.tool === 'long_position';
       const entryY = p0.y;
-      const boxX = Math.min(p0.x, p1.x);
-      const boxW = Math.max(Math.abs(p1.x - p0.x), 120);
-      const targetDistPx = Math.max(18, Math.abs(p1.y - p0.y));
-      const stopDistPx = targetDistPx * 0.5;
+      const boxX = Math.min(p0.x, p1.x, p2 ? p2.x : p0.x);
+      const boxMaxX = Math.max(p1.x, p2 ? p2.x : p1.x, p0.x + 140);
+      const boxW = Math.max(boxMaxX - boxX, 120);
 
-      const targetY = isLong ? entryY - targetDistPx : entryY + targetDistPx;
-      const stopY = isLong ? entryY + stopDistPx : entryY - stopDistPx;
+      // Backward compatible: if 3rd anchor exists use independent SL price, else default 0.5x target
+      const hasIndependentSL = Boolean(p2 && anchors[2]);
+      const tpPrice = a1.price;
+      const slPrice = hasIndependentSL
+        ? anchors[2].price
+        : isLong
+          ? a0.price - Math.abs(a1.price - a0.price) * 0.5
+          : a0.price + Math.abs(a1.price - a0.price) * 0.5;
+
+      const targetY = p1.y;
+      const stopY = hasIndependentSL && p2
+        ? p2.y
+        : isLong
+          ? entryY + Math.max(18, Math.abs(p1.y - p0.y)) * 0.5
+          : entryY - Math.max(18, Math.abs(p1.y - p0.y)) * 0.5;
 
       // Profit zone (teal)
       ctx.fillStyle = 'rgba(38, 166, 154, 0.22)';
@@ -587,15 +600,27 @@ export function renderDrawing(
       ctx.lineTo(boxX + boxW, entryY);
       ctx.stroke();
 
-      const priceDiff = Math.abs(a1.price - a0.price);
-      const pct = a0.price > 0 ? (priceDiff / a0.price) * 100 : 0;
-      const rr = (targetDistPx / Math.max(1, stopDistPx)).toFixed(2);
+      const { rr, tpPct, slPct } = computeRiskReward(a0.price, tpPrice, slPrice);
       drawBadge(
         ctx,
-        `${isLong ? 'LONG' : 'SHORT'} · R:R ${rr} · TP ${pct.toFixed(2)}%`,
+        `${isLong ? 'LONG' : 'SHORT'} · R:R ${rr.toFixed(2)}`,
         boxX + boxW / 2,
         entryY,
         isLong ? '#26a69a' : '#ef5350'
+      );
+      drawBadge(
+        ctx,
+        `TP ${formatPrice(tpPrice)} (+${tpPct.toFixed(2)}%)`,
+        boxX + boxW / 2,
+        targetY + (isLong ? -11 : 11),
+        '#26a69a'
+      );
+      drawBadge(
+        ctx,
+        `SL ${formatPrice(slPrice)} (-${slPct.toFixed(2)}%)`,
+        boxX + boxW / 2,
+        stopY + (isLong ? 11 : -11),
+        '#ef5350'
       );
       break;
     }

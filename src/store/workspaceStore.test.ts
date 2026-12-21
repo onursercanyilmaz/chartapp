@@ -168,4 +168,39 @@ describe('Workspace Store', () => {
     expect(sortedAfter[1].symbol).toBe(first);
     expect(sortedAfter[1].order).toBe(1);
   });
+
+  it('creates, triggers once, and removes price alerts', () => {
+    const s = useWorkspaceStore.getState();
+    s.addAlert('XAUUSD', {
+      id: 'a1',
+      symbol: 'XAUUSD',
+      price: 2700,
+      direction: 'above',
+      triggered: false,
+      createdAt: 1,
+    });
+    s.addAlert('XAUUSD', {
+      id: 'a2',
+      symbol: 'XAUUSD',
+      price: 2550,
+      direction: 'below',
+      triggered: false,
+      createdAt: 2,
+    });
+
+    // Price in middle triggers neither
+    expect(useWorkspaceStore.getState().triggerAlertsForPrice('XAUUSD', 2620)).toHaveLength(0);
+
+    // Price crosses above 2700 -> fires a1 once
+    const fired1 = useWorkspaceStore.getState().triggerAlertsForPrice('XAUUSD', 2705);
+    expect(fired1).toHaveLength(1);
+    expect(fired1[0].id).toBe('a1');
+
+    // Second tick above 2700 does NOT double-fire
+    expect(useWorkspaceStore.getState().triggerAlertsForPrice('XAUUSD', 2710)).toHaveLength(0);
+
+    // Remove alert
+    useWorkspaceStore.getState().removeAlert('XAUUSD', 'a2');
+    expect(useWorkspaceStore.getState().alertsBySymbol.XAUUSD).toHaveLength(1);
+  });
 });
