@@ -970,6 +970,116 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       return () => window.removeEventListener('keydown', onKeyDown);
     }, [selectedDrawingId, item.symbol]);
 
+    // Capture-phase pointer drag so users can move & resize existing drawings in cursor mode
+    // without blocking native chart pan/zoom on empty chart space.
+    useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      const onPointerDown = (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        const target = e.target as HTMLElement;
+        if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') {
+          return;
+        }
+        const state = useWorkspaceStore.getState();
+        if (
+          isDrawingTool(state.activeTool) ||
+          state.activeTool === 'eraser' ||
+          state.activeTool === 'ruler' ||
+          state.preferences.hideAllDrawings ||
+          state.preferences.lockAllDrawings
+        ) {
+          return;
+        }
+        const rect = container.getBoundingClientRect();
+        const mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        const activeList = (state.drawingsBySymbol[state.preferences.activeSymbol] ?? []).filter(
+          (d) =>
+            d.visible &&
+            (d.visibleTimeframes.includes('all') ||
+              d.visibleTimeframes.includes(state.preferences.activeTimeframe))
+        );
+
+        for (let i = activeList.length - 1; i >= 0; i--) {
+          const drw = activeList[i];
+          const pts = drw.anchors
+            .map((a) => {
+              const x = timeToX(a.time);
+              const y = priceToY(a.price);
+              return x !== null && y !== null ? { x, y } : null;
+            })
+            .filter((p): p is Point => p !== null);
+          const hit = hitTestDrawing(drw, mouse, pts, rect.width, rect.height);
+          if (hit.hit) {
+            state.setSelectedDrawingId(drw.id);
+            if (drw.locked) return;
+
+            e.stopPropagation();
+            e.preventDefault();
+
+            const startAnchorTime = xToTime(mouse.x);
+            const startAnchorPrice = yToPrice(mouse.y);
+            if (startAnchorTime === null || startAnchorPrice === null) return;
+
+            const initialAnchors = drw.anchors.map((a) => ({ ...a }));
+            const sym = state.preferences.activeSymbol;
+            const handleIndex = hit.handleIndex;
+            let historyRecorded = false;
+
+            const onPointerMove = (moveEvt: PointerEvent) => {
+              const mx = moveEvt.clientX - rect.left;
+              const my = moveEvt.clientY - rect.top;
+              const mt = xToTime(mx);
+              const rawMp = yToPrice(my);
+              if (mt === null || rawMp === null) return;
+              const mp =
+                state.preferences.magnetMode !== 'off' && handleIndex >= 0
+                  ? snapPriceToCandle(
+                      rawMp,
+                      getNearestCandle(mt),
+                      state.preferences.magnetMode,
+                      priceToY
+                    )
+                  : rawMp;
+
+              const record = !historyRecorded;
+              historyRecorded = true;
+
+              if (handleIndex >= 0) {
+                const nextAnchors = initialAnchors.map((a, idx) =>
+                  idx === handleIndex ? { time: mt, price: mp } : a
+                );
+                state.updateDrawing(sym, drw.id, { anchors: nextAnchors }, record);
+              } else {
+                const dt = mt - startAnchorTime;
+                const dp = mp - startAnchorPrice;
+                const nextAnchors = initialAnchors.map((a) => ({
+                  time: a.time + dt,
+                  price: a.price + dp,
+                }));
+                state.updateDrawing(sym, drw.id, { anchors: nextAnchors }, record);
+              }
+            };
+
+            const onPointerUp = () => {
+              window.removeEventListener('pointermove', onPointerMove);
+              window.removeEventListener('pointerup', onPointerUp);
+            };
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            return;
+          }
+        }
+      };
+
+      container.addEventListener('pointerdown', onPointerDown, { capture: true });
+      return () => {
+        container.removeEventListener('pointerdown', onPointerDown, { capture: true });
+      };
+    }, [item.symbol]);
+
     // Determine whether canvas captures pointer events
     const canvasInteractive =
       isDrawingTool(activeTool) || activeTool === 'eraser' || activeTool === 'ruler';
