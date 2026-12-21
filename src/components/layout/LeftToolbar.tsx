@@ -56,6 +56,7 @@ const TOOL_ICONS: Record<DrawingTool, typeof Crosshair> = {
   regression_trend: TrendingUp,
   fib_retracement: AlignJustify,
   fib_extension: AlignJustify,
+  fib_channel: AlignJustify,
   brush: Brush,
   highlighter: Highlighter,
   rectangle: Square,

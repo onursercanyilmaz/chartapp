@@ -47,6 +47,12 @@ export const TOOL_SPECS: Record<DrawingTool, ToolSpec> = {
     requiredAnchors: 2,
     defaultStyle: { color: '#a855f7', lineWidth: 1, showLevels: true, fillOpacity: 0.08 },
   },
+  fib_channel: {
+    id: 'fib_channel',
+    group: 'fib',
+    requiredAnchors: 3,
+    defaultStyle: { color: '#2962ff', lineWidth: 1, showLevels: true, fillOpacity: 0.07 },
+  },
 
   brush: { id: 'brush', group: 'shapes', requiredAnchors: -1, defaultStyle: { color: '#2962ff', lineWidth: 2, opacity: 1 } },
   highlighter: { id: 'highlighter', group: 'shapes', requiredAnchors: -1, defaultStyle: { color: '#facc15', lineWidth: 14, opacity: 0.35 } },
@@ -139,7 +145,7 @@ export const TOOL_GROUPS: Array<{
       'regression_trend',
     ],
   },
-  { key: 'fib', tools: ['fib_retracement', 'fib_extension'] },
+  { key: 'fib', tools: ['fib_retracement', 'fib_extension', 'fib_channel'] },
   { key: 'shapes', tools: ['brush', 'highlighter', 'rectangle', 'ellipse', 'triangle', 'arc'] },
   { key: 'annotation', tools: ['text', 'callout', 'price_label'] },
   {

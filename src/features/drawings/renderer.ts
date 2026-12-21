@@ -368,6 +368,59 @@ export function renderDrawing(
       break;
     }
 
+    case 'fib_channel': {
+      if (!p1) break;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+
+      if (!p2) break;
+      const dx = p2.x - p0.x;
+      const dy = p2.y - p0.y;
+      const channelLevels = [
+        ...FIB_RETRACEMENT_LEVELS,
+        { level: 1.618, color: '#a855f7' },
+      ];
+
+      let prevQ0: Point | null = null;
+      let prevQ1: Point | null = null;
+
+      for (const lv of channelLevels) {
+        const q0 = { x: p0.x + dx * lv.level, y: p0.y + dy * lv.level };
+        const q1 = { x: p1.x + dx * lv.level, y: p1.y + dy * lv.level };
+
+        if (prevQ0 && prevQ1) {
+          ctx.fillStyle = hexToRgba(lv.color, style.fillOpacity);
+          ctx.beginPath();
+          ctx.moveTo(prevQ0.x, prevQ0.y);
+          ctx.lineTo(prevQ1.x, prevQ1.y);
+          ctx.lineTo(q1.x, q1.y);
+          ctx.lineTo(q0.x, q0.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = lv.color;
+        ctx.lineWidth = lv.level === 0 || lv.level === 1 || lv.level === 0.618 ? 1.5 : 1;
+        ctx.setLineDash(lv.level === 0.5 ? [4, 3] : []);
+        ctx.beginPath();
+        ctx.moveTo(q0.x, q0.y);
+        ctx.lineTo(q1.x, q1.y);
+        ctx.stroke();
+
+        ctx.fillStyle = lv.color;
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`${lv.level}`, q0.x + 4, q0.y - 2);
+
+        prevQ0 = q0;
+        prevQ1 = q1;
+      }
+      break;
+    }
+
     case 'rectangle': {
       if (!p1) break;
       const x = Math.min(p0.x, p1.x);

@@ -146,6 +146,23 @@ export function hitTestDrawing(
       }
       return { hit: false, handleIndex: -1 };
     }
+    case 'fib_channel': {
+      if (!p1) return { hit: false, handleIndex: -1 };
+      if (distToSegment(mouse, p0, p1) <= LINE_TOL) return { hit: true, handleIndex: -1 };
+      if (p2) {
+        const dx = p2.x - p0.x;
+        const dy = p2.y - p0.y;
+        const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618];
+        for (const lv of levels) {
+          const q0 = { x: p0.x + dx * lv, y: p0.y + dy * lv };
+          const q1 = { x: p1.x + dx * lv, y: p1.y + dy * lv };
+          if (distToSegment(mouse, q0, q1) <= LINE_TOL) {
+            return { hit: true, handleIndex: -1 };
+          }
+        }
+      }
+      return { hit: false, handleIndex: -1 };
+    }
     case 'rectangle':
     case 'fib_retracement':
     case 'fib_extension':

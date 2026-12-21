@@ -63,6 +63,7 @@ export type DrawingTool =
   | 'regression_trend'
   | 'fib_retracement'
   | 'fib_extension'
+  | 'fib_channel'
   | 'brush'
   | 'highlighter'
   | 'rectangle'

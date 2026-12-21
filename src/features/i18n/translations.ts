@@ -68,6 +68,7 @@ export interface Translations {
     regression_trend: string;
     fib_retracement: string;
     fib_extension: string;
+    fib_channel: string;
     brush: string;
     highlighter: string;
     rectangle: string;
@@ -281,6 +282,7 @@ export const translations: Record<Language, Translations> = {
       regression_trend: 'Regresyon Trend Kanalı',
       fib_retracement: 'Fib Düzeltme',
       fib_extension: 'Fib Uzatma',
+      fib_channel: 'Fib Kanalı (Fib Channel)',
       brush: 'Serbest Fırça',
       highlighter: 'Fosforlu Kalem',
       rectangle: 'Dikdörtgen (Bölge)',
@@ -487,6 +489,7 @@ export const translations: Record<Language, Translations> = {
       regression_trend: 'Regression Trend',
       fib_retracement: 'Fib Retracement',
       fib_extension: 'Fib Extension',
+      fib_channel: 'Fib Channel',
       brush: 'Brush',
       highlighter: 'Highlighter',
       rectangle: 'Rectangle',
