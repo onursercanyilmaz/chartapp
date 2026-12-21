@@ -59,8 +59,9 @@ describe('Market Utilities & Providers', () => {
   it('formats prices according to magnitude and maps timeframe seconds', () => {
     expect(formatPrice(undefined)).toBe('—');
     expect(formatPrice(2650.5)).toBe('2,650.50');
-    expect(formatPrice(2.12345)).toBe('2.1235');
-    expect(formatPrice(0.0123456)).toBe('0.01235');
+    expect(formatPrice(-9.34)).toBe('-9.34');
+    expect(formatPrice(2.12345)).toBe('2.12');
+    expect(formatPrice(0.0123456)).toBe('0.0123');
     expect(getTimeframeSeconds('1m')).toBe(60);
     expect(getTimeframeSeconds('1h')).toBe(3600);
     expect(getTimeframeSeconds('4h')).toBe(14400);

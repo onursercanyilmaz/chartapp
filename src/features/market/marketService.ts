@@ -92,9 +92,11 @@ export async function fetchQuoteForItem(item: WatchlistItem): Promise<LiveQuote 
 
 export function formatPrice(price: number | undefined | null): string {
   if (price === undefined || price === null || Number.isNaN(price)) return '—';
-  if (price >= 1000) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (price >= 10) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-  if (price >= 1) return price.toFixed(4);
+  const abs = Math.abs(price);
+  if (abs >= 1000) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (abs >= 10) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (abs >= 1) return price.toFixed(2);
+  if (abs >= 0.01) return price.toFixed(4);
   return price.toFixed(5);
 }
 
