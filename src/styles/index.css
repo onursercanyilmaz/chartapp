@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --tv-bg: #131722;
+  --tv-panel: #1e222d;
+  --tv-panel-hover: #2a2e39;
+  --tv-border: #2a2e39;
+  --tv-text: #d1d4dc;
+  --tv-text-muted: #787b86;
+  --tv-text-strong: #f0f3fa;
+  --tv-accent: #2962ff;
+  --tv-accent-hover: #1e53e5;
+  --tv-bull: #26a69a;
+  --tv-bear: #ef5350;
+  --tv-grid: #1e222d;
+  --tv-input: #131722;
+  --tv-tooltip: #1e222d;
+}
+
+html.light {
+  --tv-bg: #ffffff;
+  --tv-panel: #f8f9fd;
+  --tv-panel-hover: #f0f3fa;
+  --tv-border: #e0e3eb;
+  --tv-text: #131722;
+  --tv-text-muted: #6a6d78;
+  --tv-text-strong: #000000;
+  --tv-accent: #2962ff;
+  --tv-accent-hover: #1e53e5;
+  --tv-bull: #089981;
+  --tv-bear: #f23645;
+  --tv-grid: #f0f3fa;
+  --tv-input: #ffffff;
+  --tv-tooltip: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--tv-bg);
+  color: var(--tv-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+/* Custom TradingView-style thin scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 123, 134, 0.35);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 123, 134, 0.6);
+}
+
+.tv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 4px;
+  color: var(--tv-text);
+  transition: background-color 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tv-btn:hover {
+  background-color: var(--tv-panel-hover);
+  color: var(--tv-text-strong);
+}
+
+.tv-btn-active {
+  background-color: rgba(41, 98, 255, 0.18);
+  color: var(--tv-accent);
+}
+
+.tv-btn-active:hover {
+  background-color: rgba(41, 98, 255, 0.25);
+  color: var(--tv-accent);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
