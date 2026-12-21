@@ -67,6 +67,7 @@ interface WorkspaceState {
   addWatchlistItem: (item: Omit<WatchlistItem, 'order'>) => void;
   removeWatchlistItem: (symbol: string) => void;
   moveWatchlistItem: (symbol: string, direction: 'up' | 'down') => void;
+  reorderWatchlist: (fromSymbol: string, toSymbol: string) => void;
   setWatchlistFlag: (symbol: string, flag: WatchlistItem['flag']) => void;
 
   // Drawing actions
@@ -310,6 +311,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         const tmp = list[idx];
         list[idx] = list[swapIdx];
         list[swapIdx] = tmp;
+        return { watchlist: list.map((w, i) => ({ ...w, order: i })) };
+      });
+      schedulePersist();
+    },
+
+    reorderWatchlist: (fromSymbol, toSymbol) => {
+      if (fromSymbol === toSymbol) return;
+      set((s) => {
+        const list = [...s.watchlist].sort((a, b) => a.order - b.order);
+        const fromIdx = list.findIndex((w) => w.symbol === fromSymbol);
+        const toIdx = list.findIndex((w) => w.symbol === toSymbol);
+        if (fromIdx === -1 || toIdx === -1) return s;
+        const [moved] = list.splice(fromIdx, 1);
+        list.splice(toIdx, 0, moved);
         return { watchlist: list.map((w, i) => ({ ...w, order: i })) };
       });
       schedulePersist();

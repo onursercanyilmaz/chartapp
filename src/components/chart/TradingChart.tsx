@@ -30,7 +30,11 @@ import type {
   WatchlistItem,
 } from '../../types';
 import { useT, useWorkspaceStore } from '../../store/workspaceStore';
-import { formatPrice, transformToHeikinAshi } from '../../features/market/marketService';
+import {
+  formatCandleCountdown,
+  formatPrice,
+  transformToHeikinAshi,
+} from '../../features/market/marketService';
 import {
   calculateATR,
   calculateBollingerBands,
@@ -106,6 +110,9 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     const atrContainerRef = useRef<HTMLDivElement>(null);
 
     const [hoveredCandle, setHoveredCandle] = useState<Candle | null>(null);
+    const [countdown, setCountdown] = useState(() =>
+      formatCandleCountdown(preferences.activeTimeframe)
+    );
     const [pendingAnchors, setPendingAnchors] = useState<DrawingAnchor[]>([]);
     const [previewAnchor, setPreviewAnchor] = useState<DrawingAnchor | null>(null);
     const [rulerStart, setRulerStart] = useState<DrawingAnchor | null>(null);
@@ -1258,6 +1265,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       };
     }, [item.symbol]);
 
+    // Live candle close countdown timer
+    useEffect(() => {
+      const update = () => setCountdown(formatCandleCountdown(preferences.activeTimeframe));
+      update();
+      const id = window.setInterval(update, 1000);
+      return () => window.clearInterval(id);
+    }, [preferences.activeTimeframe]);
+
     // Determine whether canvas captures pointer events
     const canvasInteractive =
       isDrawingTool(activeTool) || activeTool === 'eraser' || activeTool === 'ruler';
@@ -1282,6 +1297,9 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
                 <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--tv-panel)] border border-[var(--tv-border)] text-[var(--tv-text-muted)] uppercase">
                   {usedProvider}
                   {isLive ? ' · LIVE' : ''}
+                </span>
+                <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#2962ff]/12 text-[#2962ff] border border-[#2962ff]/25">
+                  {countdown}
                 </span>
               </div>
 

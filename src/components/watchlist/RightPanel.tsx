@@ -44,6 +44,7 @@ export function RightPanel({ onOpenSymbolSearch }: RightPanelProps) {
     setActiveSymbol,
     removeWatchlistItem,
     moveWatchlistItem,
+    reorderWatchlist,
     setWatchlistFlag,
     selectedDrawingId,
     setSelectedDrawingId,
@@ -54,6 +55,8 @@ export function RightPanel({ onOpenSymbolSearch }: RightPanelProps) {
   } = useWorkspaceStore();
 
   const [quotes, setQuotes] = useState<Record<string, LiveQuote>>({});
+  const [dragSymbol, setDragSymbol] = useState<string | null>(null);
+  const [dragOverSymbol, setDragOverSymbol] = useState<string | null>(null);
 
   // Fetch free public quotes for watchlist symbols periodically
   useEffect(() => {
@@ -165,8 +168,37 @@ export function RightPanel({ onOpenSymbolSearch }: RightPanelProps) {
               return (
                 <div
                   key={item.symbol}
+                  draggable
+                  onDragStart={() => setDragSymbol(item.symbol)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragSymbol && dragSymbol !== item.symbol) {
+                      setDragOverSymbol(item.symbol);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverSymbol === item.symbol) setDragOverSymbol(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragSymbol && dragSymbol !== item.symbol) {
+                      reorderWatchlist(dragSymbol, item.symbol);
+                    }
+                    setDragSymbol(null);
+                    setDragOverSymbol(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragSymbol(null);
+                    setDragOverSymbol(null);
+                  }}
                   onClick={() => setActiveSymbol(item.symbol)}
-                  className={`group grid grid-cols-[1fr_72px_54px] items-center px-3 py-2 border-b border-[var(--tv-border)]/40 cursor-pointer relative transition-colors ${
+                  className={`group grid grid-cols-[1fr_72px_54px] items-center px-3 py-2 border-b cursor-pointer relative transition-colors ${
+                    dragOverSymbol === item.symbol
+                      ? 'border-t-2 border-t-[#2962ff] border-b-[var(--tv-border)]/40'
+                      : 'border-b-[var(--tv-border)]/40'
+                  } ${
+                    dragSymbol === item.symbol ? 'opacity-45' : ''
+                  } ${
                     isSelected
                       ? 'bg-[#2962ff]/12'
                       : 'hover:bg-[var(--tv-panel-hover)]'

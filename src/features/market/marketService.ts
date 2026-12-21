@@ -7,6 +7,7 @@ import {
 import {
   fetchCoinbase24hQuote,
   fetchCoinbaseCandles,
+  getTimeframeSeconds,
   subscribeCoinbaseTicker,
 } from './providers/coinbase';
 import { generateDemoCandles } from './providers/demo';
@@ -17,6 +18,23 @@ export interface LoadCandlesResult {
   usedProvider: MarketProviderId;
   isLive: boolean;
 }
+
+const BINANCE_TO_COINBASE: Record<string, string> = {
+  BTCUSDT: 'BTC-USD',
+  ETHUSDT: 'ETH-USD',
+  SOLUSDT: 'SOL-USD',
+  ADAUSDT: 'ADA-USD',
+  AVAXUSDT: 'AVAX-USD',
+  LINKUSDT: 'LINK-USD',
+};
+
+const COINBASE_TO_BINANCE: Record<string, string> = {
+  'BTC-USD': 'BTCUSDT',
+  'ETH-USD': 'ETHUSDT',
+  'SOL-USD': 'SOLUSDT',
+  'AVAX-USD': 'AVAXUSDT',
+  'LINK-USD': 'LINKUSDT',
+};
 
 export async function loadCandlesForItem(
   item: WatchlistItem,
@@ -36,7 +54,17 @@ export async function loadCandlesForItem(
         return { candles, usedProvider: 'binance', isLive: true };
       }
     } catch {
-      // Fallback to Coinbase for BTC/ETH/SOL or Demo
+      const alt = BINANCE_TO_COINBASE[item.providerSymbol.toUpperCase()];
+      if (alt) {
+        try {
+          const candles = await fetchCoinbaseCandles(alt, timeframe);
+          if (candles.length > 0) {
+            return { candles, usedProvider: 'coinbase', isLive: true };
+          }
+        } catch {
+          // fall through to demo
+        }
+      }
     }
   }
 
@@ -47,7 +75,17 @@ export async function loadCandlesForItem(
         return { candles, usedProvider: 'coinbase', isLive: true };
       }
     } catch {
-      // Fallback to Binance or Demo
+      const alt = COINBASE_TO_BINANCE[item.providerSymbol.toUpperCase()];
+      if (alt) {
+        try {
+          const candles = await fetchBinanceCandles(alt, timeframe, 500);
+          if (candles.length > 0) {
+            return { candles, usedProvider: 'binance', isLive: true };
+          }
+        } catch {
+          // fall through to demo
+        }
+      }
     }
   }
 
@@ -113,4 +151,19 @@ export function transformToHeikinAshi(candles: Candle[]): Candle[] {
     result.push({ time: c.time, open, high, low, close, volume: c.volume });
   }
   return result;
+}
+
+/**
+ * Formats remaining time until the current candle closes (e.g. "14:23" or "01:12:05").
+ */
+export function formatCandleCountdown(timeframe: Timeframe, nowSeconds = Math.floor(Date.now() / 1000)): string {
+  const step = getTimeframeSeconds(timeframe);
+  const remaining = step - (nowSeconds % step);
+  const total = remaining === step ? 0 : remaining;
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (hrs > 0) return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+  return `${pad(mins)}:${pad(secs)}`;
 }

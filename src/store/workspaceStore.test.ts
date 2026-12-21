@@ -152,4 +152,20 @@ describe('Workspace Store', () => {
     useWorkspaceStore.getState().cycleMagnetMode();
     expect(useWorkspaceStore.getState().preferences.magnetMode).toBe('off');
   });
+
+  it('reorders watchlist items cleanly via drag-and-drop reorderWatchlist', () => {
+    const s = useWorkspaceStore.getState();
+    const sortedBefore = [...s.watchlist].sort((a, b) => a.order - b.order);
+    const first = sortedBefore[0].symbol;
+    const third = sortedBefore[2].symbol;
+
+    s.reorderWatchlist(third, first);
+    const sortedAfter = [...useWorkspaceStore.getState().watchlist].sort(
+      (a, b) => a.order - b.order
+    );
+    expect(sortedAfter[0].symbol).toBe(third);
+    expect(sortedAfter[0].order).toBe(0);
+    expect(sortedAfter[1].symbol).toBe(first);
+    expect(sortedAfter[1].order).toBe(1);
+  });
 });

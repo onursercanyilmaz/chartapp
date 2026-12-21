@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCsvCandles } from './providers/csv';
 import { generateDemoCandles } from './providers/demo';
 import { getTimeframeSeconds } from './providers/coinbase';
-import { formatPrice, transformToHeikinAshi } from './marketService';
+import { formatCandleCountdown, formatPrice, transformToHeikinAshi } from './marketService';
 
 describe('Market Utilities & Providers', () => {
   it('parses valid comma-separated CSV candles with unix timestamps', () => {
@@ -66,5 +66,14 @@ describe('Market Utilities & Providers', () => {
     expect(getTimeframeSeconds('1h')).toBe(3600);
     expect(getTimeframeSeconds('4h')).toBe(14400);
     expect(getTimeframeSeconds('1D')).toBe(86400);
+  });
+
+  it('formats live candle close countdown accurately', () => {
+    // 1h = 3600s; at t=900s (15m in), 45m (2700s) remain -> "45:00"
+    expect(formatCandleCountdown('1h', 900)).toBe('45:00');
+    // 4h = 14400s; at t=3595s, 3h 0m 5s remain -> "03:00:05"
+    expect(formatCandleCountdown('4h', 3595)).toBe('03:00:05');
+    // Exact boundary -> "00:00"
+    expect(formatCandleCountdown('1m', 120)).toBe('00:00');
   });
 });

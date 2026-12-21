@@ -8,6 +8,17 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'lightweight-charts': ['lightweight-charts'],
+          'react-vendor': ['react', 'react-dom'],
+          'ui-vendor': ['lucide-react', 'zod', 'zustand'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

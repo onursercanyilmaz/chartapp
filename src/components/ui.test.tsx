@@ -73,7 +73,7 @@ describe('UI Components Integration', () => {
     });
   });
 
-  it('RightPanel switches between Watchlist, Object Tree, and Notes tabs', () => {
+  it('RightPanel switches between Watchlist, Object Tree, and Notes tabs', async () => {
     render(<RightPanel onOpenSymbolSearch={() => {}} />);
     expect(screen.getAllByText('XAUUSD').length).toBeGreaterThan(0);
 
@@ -86,5 +86,10 @@ describe('UI Components Integration', () => {
     const textarea = screen.getByRole('textbox');
     fireEvent.change(textarea, { target: { value: 'XAUUSD 2680 hedef' } });
     expect(useWorkspaceStore.getState().notesBySymbol.XAUUSD).toBe('XAUUSD 2680 hedef');
+
+    // Flush any async quote polling microtasks cleanly
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalled();
+    });
   });
 });
