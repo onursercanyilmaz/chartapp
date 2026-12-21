@@ -401,29 +401,125 @@ export function renderDrawing(
       break;
     }
 
-    case 'price_range':
-    case 'date_range':
+    case 'price_range': {
+      if (!p1 || !a1) break;
+      const x = Math.min(p0.x, p1.x);
+      const y = Math.min(p0.y, p1.y);
+      const w = Math.max(40, Math.abs(p1.x - p0.x));
+      const h = Math.abs(p1.y - p0.y);
+      const diff = a1.price - a0.price;
+      const pct = a0.price !== 0 ? (diff / a0.price) * 100 : 0;
+      const baseColor = diff >= 0 ? '#26a69a' : '#ef5350';
+      const midX = x + w / 2;
+
+      ctx.fillStyle = hexToRgba(baseColor, 0.14);
+      ctx.fillRect(x, y, w, h);
+
+      // Top & bottom solid lines
+      ctx.setLineDash([]);
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, p0.y);
+      ctx.lineTo(x + w, p0.y);
+      ctx.moveTo(x, p1.y);
+      ctx.lineTo(x + w, p1.y);
+      ctx.stroke();
+
+      // Center vertical arrow
+      ctx.beginPath();
+      ctx.moveTo(midX, p0.y);
+      ctx.lineTo(midX, p1.y);
+      const dir = p1.y >= p0.y ? 1 : -1;
+      ctx.moveTo(midX - 5, p1.y - 6 * dir);
+      ctx.lineTo(midX, p1.y);
+      ctx.lineTo(midX + 5, p1.y - 6 * dir);
+      ctx.stroke();
+
+      drawBadge(
+        ctx,
+        `${diff >= 0 ? '+' : ''}${formatPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`,
+        midX,
+        y + h / 2,
+        baseColor
+      );
+      break;
+    }
+
+    case 'date_range': {
+      if (!p1 || !a1) break;
+      const x = Math.min(p0.x, p1.x);
+      const y = Math.min(p0.y, p1.y);
+      const w = Math.abs(p1.x - p0.x);
+      const h = Math.max(40, Math.abs(p1.y - p0.y));
+      const dt = formatDuration(a1.time - a0.time);
+      const baseColor = '#2962ff';
+      const midY = y + h / 2;
+
+      ctx.fillStyle = hexToRgba(baseColor, 0.14);
+      ctx.fillRect(x, y, w, h);
+
+      // Left & right solid lines
+      ctx.setLineDash([]);
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, y);
+      ctx.lineTo(p0.x, y + h);
+      ctx.moveTo(p1.x, y);
+      ctx.lineTo(p1.x, y + h);
+      ctx.stroke();
+
+      // Center horizontal arrow
+      ctx.beginPath();
+      ctx.moveTo(p0.x, midY);
+      ctx.lineTo(p1.x, midY);
+      const dir = p1.x >= p0.x ? 1 : -1;
+      ctx.moveTo(p1.x - 6 * dir, midY - 5);
+      ctx.lineTo(p1.x, midY);
+      ctx.lineTo(p1.x - 6 * dir, midY + 5);
+      ctx.stroke();
+
+      drawBadge(ctx, dt, x + w / 2, midY, baseColor);
+      break;
+    }
+
     case 'date_price_range': {
       if (!p1 || !a1) break;
       const x = Math.min(p0.x, p1.x);
       const y = Math.min(p0.y, p1.y);
       const w = Math.abs(p1.x - p0.x);
       const h = Math.abs(p1.y - p0.y);
-      ctx.fillStyle = fillColor;
-      ctx.fillRect(x, y, w, h);
-      ctx.setLineDash([4, 3]);
-      ctx.strokeRect(x, y, w, h);
-
       const diff = a1.price - a0.price;
       const pct = a0.price !== 0 ? (diff / a0.price) * 100 : 0;
       const dt = formatDuration(a1.time - a0.time);
-      const label =
-        drawing.tool === 'date_range'
-          ? `${dt}`
-          : drawing.tool === 'price_range'
-            ? `${diff >= 0 ? '+' : ''}${formatPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`
-            : `${diff >= 0 ? '+' : ''}${formatPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${dt}`;
-      drawBadge(ctx, label, x + w / 2, y + h / 2, diff >= 0 ? '#26a69a' : '#ef5350');
+      const baseColor = diff >= 0 ? '#26a69a' : '#ef5350';
+      const midX = x + w / 2;
+      const midY = y + h / 2;
+
+      ctx.fillStyle = hexToRgba(baseColor, 0.14);
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(x, y, w, h);
+
+      // Cross measurement arrows
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(midX, p0.y);
+      ctx.lineTo(midX, p1.y);
+      ctx.moveTo(p0.x, midY);
+      ctx.lineTo(p1.x, midY);
+      ctx.stroke();
+
+      drawBadge(
+        ctx,
+        `${diff >= 0 ? '+' : ''}${formatPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${dt}`,
+        midX,
+        midY,
+        baseColor
+      );
       break;
     }
   }

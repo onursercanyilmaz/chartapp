@@ -197,6 +197,26 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
 
       <div className="w-6 h-px bg-[var(--tv-border)] my-1.5" />
 
+      {/* Price Range quick button */}
+      <button
+        type="button"
+        onClick={() => setActiveTool(activeTool === 'price_range' ? 'cursor' : 'price_range')}
+        className={`tv-btn w-[34px] h-[34px] ${activeTool === 'price_range' ? 'tv-btn-active' : ''}`}
+        title={t.tools.price_range}
+      >
+        <ArrowUpDown className="w-[16px] h-[16px]" />
+      </button>
+
+      {/* Date Range quick button */}
+      <button
+        type="button"
+        onClick={() => setActiveTool(activeTool === 'date_range' ? 'cursor' : 'date_range')}
+        className={`tv-btn w-[34px] h-[34px] ${activeTool === 'date_range' ? 'tv-btn-active' : ''}`}
+        title={t.tools.date_range}
+      >
+        <CalendarRange className="w-[16px] h-[16px]" />
+      </button>
+
       {/* Ruler */}
       <button
         type="button"
