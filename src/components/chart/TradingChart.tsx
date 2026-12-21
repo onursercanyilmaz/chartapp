@@ -55,6 +55,7 @@ import {
 import { renderDrawing, renderRulerOverlay } from '../../features/drawings/renderer';
 import { getTimeframeSeconds } from '../../features/market/providers/coinbase';
 import { FloatingToolbar } from './FloatingToolbar';
+import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import type { RangePreset } from '../layout/BottomBar';
 
 export interface TradingChartHandle {
@@ -85,6 +86,9 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       addDrawing,
       updateDrawing,
       deleteDrawing,
+      updateIndicator,
+      removeIndicator,
+      toggleShowVolume,
       showToast,
     } = useWorkspaceStore();
 
@@ -1266,75 +1270,123 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
         {/* Main price chart pane */}
         <div className="flex-1 relative min-h-0" ref={containerRef}>
-          {/* OHLC Legend overlay */}
-          <div className="pointer-events-none absolute top-2 left-3 z-20 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px]">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--tv-text-strong)]">
-              <span>{item.displayName}</span>
-              <span className="text-[var(--tv-text-muted)] font-normal">·</span>
-              <span className="text-[var(--tv-accent)]">{preferences.activeTimeframe}</span>
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--tv-panel)] border border-[var(--tv-border)] text-[var(--tv-text-muted)] uppercase">
-                {usedProvider}
-                {isLive ? ' · LIVE' : ''}
-              </span>
+          {/* OHLC + TradingView-style stacked Indicator Legend overlay */}
+          <div className="pointer-events-none absolute top-2 left-3 z-20 flex flex-col items-start gap-0.5 text-[12px]">
+            {/* Symbol + Timeframe + OHLC Row */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--tv-text-strong)]">
+                <span>{item.displayName}</span>
+                <span className="text-[var(--tv-text-muted)] font-normal">·</span>
+                <span className="text-[var(--tv-accent)]">{preferences.activeTimeframe}</span>
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--tv-panel)] border border-[var(--tv-border)] text-[var(--tv-text-muted)] uppercase">
+                  {usedProvider}
+                  {isLive ? ' · LIVE' : ''}
+                </span>
+              </div>
+
+              {displayCandle && (
+                <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                  <span className="text-[var(--tv-text-muted)]">
+                    O{' '}
+                    <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
+                      {formatPrice(displayCandle.open)}
+                    </span>
+                  </span>
+                  <span className="text-[var(--tv-text-muted)]">
+                    H{' '}
+                    <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
+                      {formatPrice(displayCandle.high)}
+                    </span>
+                  </span>
+                  <span className="text-[var(--tv-text-muted)]">
+                    L{' '}
+                    <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
+                      {formatPrice(displayCandle.low)}
+                    </span>
+                  </span>
+                  <span className="text-[var(--tv-text-muted)]">
+                    C{' '}
+                    <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
+                      {formatPrice(displayCandle.close)}
+                    </span>
+                  </span>
+                  <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
+                    {change >= 0 ? '+' : ''}
+                    {formatPrice(change)} ({change >= 0 ? '+' : ''}
+                    {changePct.toFixed(2)}%)
+                  </span>
+                </div>
+              )}
             </div>
 
-            {displayCandle && (
-              <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
-                <span className="text-[var(--tv-text-muted)]">
-                  O{' '}
-                  <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
-                    {formatPrice(displayCandle.open)}
+            {/* Volume inline row (TradingView style) */}
+            {preferences.showVolume && (
+              <div className="pointer-events-auto group/ind flex items-center gap-1.5 px-1.5 py-0.5 rounded text-[11px] bg-[var(--tv-bg)]/50 hover:bg-[var(--tv-panel)]/90 border border-transparent hover:border-[var(--tv-border)] transition-colors backdrop-blur-[2px]">
+                <span className="text-[var(--tv-text-muted)]">Vol</span>
+                {displayCandle && (
+                  <span className="font-mono tabular-nums text-[var(--tv-text)]/80">
+                    {displayCandle.volume.toLocaleString('en-US', { maximumFractionDigits: 2 })}
                   </span>
-                </span>
-                <span className="text-[var(--tv-text-muted)]">
-                  H{' '}
-                  <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
-                    {formatPrice(displayCandle.high)}
-                  </span>
-                </span>
-                <span className="text-[var(--tv-text-muted)]">
-                  L{' '}
-                  <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
-                    {formatPrice(displayCandle.low)}
-                  </span>
-                </span>
-                <span className="text-[var(--tv-text-muted)]">
-                  C{' '}
-                  <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
-                    {formatPrice(displayCandle.close)}
-                  </span>
-                </span>
-                <span className={change >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]'}>
-                  {change >= 0 ? '+' : ''}
-                  {formatPrice(change)} ({change >= 0 ? '+' : ''}
-                  {changePct.toFixed(2)}%)
-                </span>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleShowVolume}
+                  className="opacity-0 group-hover/ind:opacity-100 p-0.5 rounded hover:bg-[var(--tv-panel-hover)] text-[var(--tv-text-muted)] hover:text-[var(--tv-text-strong)] cursor-pointer transition-opacity"
+                  title={t.hide}
+                >
+                  <EyeOff className="w-3 h-3" />
+                </button>
               </div>
             )}
 
-            {/* Active overlay indicator badges */}
-            {indicators
-              .filter(
-                (i) =>
-                  i.visible &&
-                  (i.type === 'SMA' ||
-                    i.type === 'EMA' ||
-                    i.type === 'BB' ||
-                    i.type === 'VWAP' ||
-                    i.type === 'ICHIMOKU')
-              )
-              .map((ind) => (
-                <span
+            {/* Active Indicators stacked rows (semi-transparent, inline Hide/Show & Remove) */}
+            {indicators.map((ind) => {
+              const paramVals = Object.values(ind.params);
+              const label =
+                paramVals.length > 0 ? `${ind.type} ${paramVals.join(' ')}` : ind.type;
+              return (
+                <div
                   key={ind.id}
-                  className="text-[11px] font-mono"
-                  style={{ color: ind.color }}
+                  className={`pointer-events-auto group/ind flex items-center gap-1.5 px-1.5 py-0.5 rounded text-[11px] bg-[var(--tv-bg)]/50 hover:bg-[var(--tv-panel)]/90 border border-transparent hover:border-[var(--tv-border)] transition-colors backdrop-blur-[2px] ${
+                    ind.visible ? '' : 'opacity-45'
+                  }`}
                 >
-                  {ind.type}
-                  {Object.values(ind.params).length > 0
-                    ? `(${Object.values(ind.params).join(',')})`
-                    : ''}
-                </span>
-              ))}
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: ind.color }}
+                  />
+                  <span
+                    className={`font-medium ${ind.visible ? '' : 'line-through'}`}
+                    style={{ color: ind.visible ? ind.color : 'var(--tv-text-muted)' }}
+                  >
+                    {label}
+                  </span>
+
+                  <div className="flex items-center gap-0.5 ml-1 opacity-0 group-hover/ind:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => updateIndicator(item.symbol, ind.id, { visible: !ind.visible })}
+                      className="p-0.5 rounded hover:bg-[var(--tv-panel-hover)] text-[var(--tv-text-muted)] hover:text-[var(--tv-text-strong)] cursor-pointer"
+                      title={ind.visible ? t.hide : t.show}
+                    >
+                      {ind.visible ? (
+                        <Eye className="w-3 h-3" />
+                      ) : (
+                        <EyeOff className="w-3 h-3" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeIndicator(item.symbol, ind.id)}
+                      className="p-0.5 rounded hover:bg-[var(--tv-panel-hover)] text-[var(--tv-text-muted)] hover:text-[#ef5350] cursor-pointer"
+                      title={t.delete}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Drawing tool hint banner */}
