@@ -54,6 +54,23 @@ describe('Drawing Tools Mathematical Accuracy & Integrity', () => {
       ]);
     });
 
+    it('hit-tests Fib Retracement and Fib Extension bounds accurately', () => {
+      const fib = makeDrw('fib_retracement');
+      const pts: Point[] = [
+        { x: 100, y: 100 },
+        { x: 200, y: 200 },
+      ];
+      // Inside rendered [100..320, 100..200]
+      expect(hitTestDrawing(fib, { x: 150, y: 150 }, pts, 1000, 600).hit).toBe(true);
+      // Outside rendered width (far right) -> must NOT hit
+      expect(hitTestDrawing(fib, { x: 800, y: 150 }, pts, 1000, 600).hit).toBe(false);
+
+      const ext = makeDrw('fib_extension');
+      // At level 2.618 -> y = 100 + 100*2.618 = 361.8
+      expect(hitTestDrawing(ext, { x: 150, y: 355 }, pts, 1000, 600).hit).toBe(true);
+      expect(hitTestDrawing(ext, { x: 150, y: 450 }, pts, 1000, 600).hit).toBe(false);
+    });
+
     it('hit-tests Fib Channel accurately across parallel ratios', () => {
       const drw = makeDrw('fib_channel', [
         { time: 1, price: 100 },

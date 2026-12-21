@@ -1157,7 +1157,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       const onPointerDown = (e: PointerEvent) => {
         if (e.button !== 0) return;
         const target = e.target as HTMLElement;
-        if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') {
+        if (target.closest('button, input, select, textarea, a, [data-ui-overlay="true"]')) {
           return;
         }
         const state = useWorkspaceStore.getState();

@@ -193,9 +193,13 @@ export function hitTestDrawing(
       }
       if (drawing.tool === 'fib_retracement' || drawing.tool === 'fib_extension') {
         const x1 = Math.min(p0.x, p1.x);
-        const x2 = Math.max(p0.x, p1.x, width * 0.9);
+        const x2 = Math.max(p0.x, p1.x, x1 + 220);
+        const maxLv = drawing.tool === 'fib_extension' ? 2.618 : 1;
+        const extY = p0.y + (p1.y - p0.y) * maxLv;
+        const fibMinY = Math.min(p0.y, p1.y, extY) - 6;
+        const fibMaxY = Math.max(p0.y, p1.y, extY) + 6;
         return {
-          hit: mouse.x >= x1 && mouse.x <= x2 && mouse.y >= minY && mouse.y <= maxY,
+          hit: mouse.x >= x1 && mouse.x <= x2 && mouse.y >= fibMinY && mouse.y <= fibMaxY,
           handleIndex: -1,
         };
       }
