@@ -100,10 +100,22 @@ export function hitTestDrawing(
       };
     case 'trend_line':
     case 'info_line':
+    case 'trend_angle':
       return {
         hit: !!p1 && distToSegment(mouse, p0, p1) <= LINE_TOL,
         handleIndex: -1,
       };
+    case 'regression_trend': {
+      if (!p1) return { hit: false, handleIndex: -1 };
+      const minX = Math.min(p0.x, p1.x) - 6;
+      const maxX = Math.max(p0.x, p1.x) + 6;
+      const minY = Math.min(p0.y, p1.y) - 60;
+      const maxY = Math.max(p0.y, p1.y) + 60;
+      return {
+        hit: mouse.x >= minX && mouse.x <= maxX && mouse.y >= minY && mouse.y <= maxY,
+        handleIndex: -1,
+      };
+    }
     case 'ray':
       return {
         hit: !!p1 && distToRay(mouse, p0, p1) <= LINE_TOL,
@@ -255,4 +267,63 @@ export function formatDuration(seconds: number): string {
   if (abs < 3600) return `${Math.floor(abs / 60)}m`;
   if (abs < 86400) return `${Math.floor(abs / 3600)}h`;
   return `${Math.floor(abs / 86400)}d`;
+}
+
+export interface LinearRegressionResult {
+  startTime: number;
+  endTime: number;
+  startValue: number;
+  endValue: number;
+  slope: number;
+  stdDev: number;
+  count: number;
+}
+
+/**
+ * Ordinary Least Squares (OLS) linear regression over candle closes between startTime and endTime.
+ */
+export function computeLinearRegression(
+  candles: Candle[],
+  startTime: number,
+  endTime: number
+): LinearRegressionResult | null {
+  const tMin = Math.min(startTime, endTime);
+  const tMax = Math.max(startTime, endTime);
+  const slice = candles.filter((c) => c.time >= tMin && c.time <= tMax);
+  if (slice.length < 2) return null;
+
+  const n = slice.length;
+  let sumX = 0;
+  let sumY = 0;
+  let sumXY = 0;
+  let sumXX = 0;
+  for (let i = 0; i < n; i++) {
+    const y = slice[i].close;
+    sumX += i;
+    sumY += y;
+    sumXY += i * y;
+    sumXX += i * i;
+  }
+
+  const denom = n * sumXX - sumX * sumX;
+  const slope = denom === 0 ? 0 : (n * sumXY - sumX * sumY) / denom;
+  const intercept = (sumY - slope * sumX) / n;
+
+  let sqRes = 0;
+  for (let i = 0; i < n; i++) {
+    const fitted = intercept + slope * i;
+    const diff = slice[i].close - fitted;
+    sqRes += diff * diff;
+  }
+  const stdDev = Math.sqrt(sqRes / n);
+
+  return {
+    startTime: slice[0].time,
+    endTime: slice[n - 1].time,
+    startValue: intercept,
+    endValue: intercept + slope * (n - 1),
+    slope,
+    stdDev,
+    count: n,
+  };
 }

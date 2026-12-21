@@ -1,6 +1,11 @@
-import type { DrawingAnchor, DrawingObject, LineStyle } from '../../types';
+import type { Candle, DrawingAnchor, DrawingObject, LineStyle } from '../../types';
 import { formatPrice } from '../market/marketService';
-import { formatDuration, hexToRgba, type Point } from './geometry';
+import {
+  computeLinearRegression,
+  formatDuration,
+  hexToRgba,
+  type Point,
+} from './geometry';
 import { FIB_EXTENSION_LEVELS, FIB_RETRACEMENT_LEVELS } from './toolMeta';
 
 function applyLineDash(ctx: CanvasRenderingContext2D, style: LineStyle) {
@@ -53,6 +58,7 @@ export interface RenderContext {
   height: number;
   toPoint: (anchor: DrawingAnchor) => Point | null;
   isDark: boolean;
+  candles?: Candle[];
 }
 
 export function renderDrawing(
@@ -133,6 +139,113 @@ export function renderDrawing(
         midX,
         midY,
         style.color
+      );
+      break;
+    }
+
+    case 'trend_angle': {
+      if (!p1) break;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+
+      // Horizontal reference guide + angle arc
+      const dx = p1.x - p0.x;
+      const dy = p0.y - p1.y; // inverted screen Y
+      const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = hexToRgba(style.color, 0.55);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p0.x + Math.max(40, Math.min(80, Math.abs(dx))), p0.y);
+      ctx.stroke();
+      ctx.beginPath();
+      const r = 28;
+      ctx.arc(p0.x, p0.y, r, 0, -Math.atan2(dy, dx), dy > 0);
+      ctx.stroke();
+      ctx.restore();
+
+      drawBadge(ctx, `${angleDeg >= 0 ? '+' : ''}${angleDeg.toFixed(1)}°`, p0.x + 42, p0.y + (dy >= 0 ? -16 : 16), style.color);
+      break;
+    }
+
+    case 'regression_trend': {
+      if (!p1 || !a1) break;
+      const reg = rc.candles
+        ? computeLinearRegression(rc.candles, a0.time, a1.time)
+        : null;
+
+      if (!reg) {
+        // Fallback line if fewer than 2 candles in range
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        break;
+      }
+
+      const sd2 = reg.stdDev * 2;
+      const mid0 = toPoint({ time: reg.startTime, price: reg.startValue });
+      const mid1 = toPoint({ time: reg.endTime, price: reg.endValue });
+      const up0 = toPoint({ time: reg.startTime, price: reg.startValue + sd2 });
+      const up1 = toPoint({ time: reg.endTime, price: reg.endValue + sd2 });
+      const lo0 = toPoint({ time: reg.startTime, price: reg.startValue - sd2 });
+      const lo1 = toPoint({ time: reg.endTime, price: reg.endValue - sd2 });
+      if (!mid0 || !mid1 || !up0 || !up1 || !lo0 || !lo1) break;
+
+      // Upper zone (red tint)
+      ctx.fillStyle = 'rgba(239, 83, 80, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(up0.x, up0.y);
+      ctx.lineTo(up1.x, up1.y);
+      ctx.lineTo(mid1.x, mid1.y);
+      ctx.lineTo(mid0.x, mid0.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lower zone (blue/teal tint)
+      ctx.fillStyle = 'rgba(41, 98, 255, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(mid0.x, mid0.y);
+      ctx.lineTo(mid1.x, mid1.y);
+      ctx.lineTo(lo1.x, lo1.y);
+      ctx.lineTo(lo0.x, lo0.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Upper +2σ & lower -2σ boundary lines
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ef5350';
+      ctx.beginPath();
+      ctx.moveTo(up0.x, up0.y);
+      ctx.lineTo(up1.x, up1.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#2962ff';
+      ctx.beginPath();
+      ctx.moveTo(lo0.x, lo0.y);
+      ctx.lineTo(lo1.x, lo1.y);
+      ctx.stroke();
+
+      // Center regression line
+      ctx.strokeStyle = style.color || '#ef5350';
+      ctx.lineWidth = style.lineWidth;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(mid0.x, mid0.y);
+      ctx.lineTo(mid1.x, mid1.y);
+      ctx.stroke();
+
+      drawBadge(
+        ctx,
+        `OLS (${reg.count} bars) · ±2σ ${formatPrice(sd2)}`,
+        (mid0.x + mid1.x) / 2,
+        Math.min(up0.y, up1.y) - 14,
+        reg.slope >= 0 ? '#26a69a' : '#ef5350'
       );
       break;
     }

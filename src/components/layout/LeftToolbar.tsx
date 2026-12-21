@@ -47,11 +47,13 @@ const TOOL_ICONS: Record<DrawingTool, typeof Crosshair> = {
   ray: ArrowRight,
   info_line: Sliders,
   extended_line: InfinityIcon,
+  trend_angle: MoveDiagonal,
   horizontal_line: Minus,
   horizontal_ray: ArrowRight,
   vertical_line: MoveVertical,
   cross_line: Plus,
   parallel_channel: AlignJustify,
+  regression_trend: TrendingUp,
   fib_retracement: AlignJustify,
   fib_extension: AlignJustify,
   brush: Brush,
@@ -196,6 +198,42 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
       })}
 
       <div className="w-6 h-px bg-[var(--tv-border)] my-1.5" />
+
+      {/* Regression Trend quick button */}
+      <button
+        type="button"
+        onClick={() =>
+          setActiveTool(activeTool === 'regression_trend' ? 'cursor' : 'regression_trend')
+        }
+        className={`tv-btn w-[34px] h-[34px] ${activeTool === 'regression_trend' ? 'tv-btn-active' : ''}`}
+        title={t.tools.regression_trend}
+      >
+        <TrendingUp className="w-[16px] h-[16px]" />
+      </button>
+
+      {/* Parallel Channel quick button */}
+      <button
+        type="button"
+        onClick={() =>
+          setActiveTool(activeTool === 'parallel_channel' ? 'cursor' : 'parallel_channel')
+        }
+        className={`tv-btn w-[34px] h-[34px] ${activeTool === 'parallel_channel' ? 'tv-btn-active' : ''}`}
+        title={t.tools.parallel_channel}
+      >
+        <AlignJustify className="w-[16px] h-[16px]" />
+      </button>
+
+      {/* Horizontal Line quick button */}
+      <button
+        type="button"
+        onClick={() =>
+          setActiveTool(activeTool === 'horizontal_line' ? 'cursor' : 'horizontal_line')
+        }
+        className={`tv-btn w-[34px] h-[34px] ${activeTool === 'horizontal_line' ? 'tv-btn-active' : ''}`}
+        title={t.tools.horizontal_line}
+      >
+        <Minus className="w-[16px] h-[16px]" />
+      </button>
 
       {/* Price Range quick button */}
       <button

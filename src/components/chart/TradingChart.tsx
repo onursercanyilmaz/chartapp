@@ -258,6 +258,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
         width,
         height,
         isDark,
+        candles: candlesRef.current,
         toPoint: (anchor: DrawingAnchor): Point | null => {
           const x = timeToX(anchor.time);
           const y = priceToY(anchor.price);

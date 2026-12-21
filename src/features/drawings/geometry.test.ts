@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Candle, DrawingObject } from '../../types';
 import {
+  computeLinearRegression,
   distToLine,
   distToRay,
   distToSegment,
@@ -104,5 +105,27 @@ describe('Drawing Geometry', () => {
     expect(formatDuration(7200)).toBe('2h');
     expect(formatDuration(172800)).toBe('2d');
     expect(formatDuration(-3600)).toBe('1h');
+  });
+
+  it('computes exact OLS linear regression slope, endpoints and stdDev', () => {
+    // Perfect linear line y = 100 + 2*i -> slope=2, stdDev=0
+    const candles: Candle[] = Array.from({ length: 10 }, (_, i) => ({
+      time: 1000 + i * 60,
+      open: 100 + 2 * i,
+      high: 101 + 2 * i,
+      low: 99 + 2 * i,
+      close: 100 + 2 * i,
+      volume: 100,
+    }));
+    const reg = computeLinearRegression(candles, 1000, 1000 + 9 * 60);
+    expect(reg).not.toBeNull();
+    expect(reg?.count).toBe(10);
+    expect(reg?.slope).toBeCloseTo(2);
+    expect(reg?.startValue).toBeCloseTo(100);
+    expect(reg?.endValue).toBeCloseTo(118);
+    expect(reg?.stdDev).toBeCloseTo(0);
+
+    // Fewer than 2 candles returns null
+    expect(computeLinearRegression(candles, 1000, 1000)).toBeNull();
   });
 });

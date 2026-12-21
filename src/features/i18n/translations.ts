@@ -59,11 +59,13 @@ export interface Translations {
     ray: string;
     info_line: string;
     extended_line: string;
+    trend_angle: string;
     horizontal_line: string;
     horizontal_ray: string;
     vertical_line: string;
     cross_line: string;
     parallel_channel: string;
+    regression_trend: string;
     fib_retracement: string;
     fib_extension: string;
     brush: string;
@@ -269,11 +271,13 @@ export const translations: Record<Language, Translations> = {
       ray: 'Işın (Ray)',
       info_line: 'Bilgi Çizgisi',
       extended_line: 'Uzatılmış Çizgi',
+      trend_angle: 'Trend Açısı (°)',
       horizontal_line: 'Yatay Çizgi',
       horizontal_ray: 'Yatay Işın',
       vertical_line: 'Dikey Çizgi',
       cross_line: 'Çapraz Çizgi',
       parallel_channel: 'Paralel Kanal',
+      regression_trend: 'Regresyon Trend Kanalı',
       fib_retracement: 'Fib Düzeltme',
       fib_extension: 'Fib Uzatma',
       brush: 'Serbest Fırça',
@@ -472,11 +476,13 @@ export const translations: Record<Language, Translations> = {
       ray: 'Ray',
       info_line: 'Info Line',
       extended_line: 'Extended Line',
+      trend_angle: 'Trend Angle (°)',
       horizontal_line: 'Horizontal Line',
       horizontal_ray: 'Horizontal Ray',
       vertical_line: 'Vertical Line',
       cross_line: 'Cross Line',
       parallel_channel: 'Parallel Channel',
+      regression_trend: 'Regression Trend',
       fib_retracement: 'Fib Retracement',
       fib_extension: 'Fib Extension',
       brush: 'Brush',
