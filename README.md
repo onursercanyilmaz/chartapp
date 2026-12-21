@@ -12,7 +12,7 @@ No backend. No accounts. No API keys. Your drawings, watchlists, indicators, and
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff.svg)
-![Tests](https://img.shields.io/badge/Tests-40%20passed-26a69a.svg)
+![Tests](https://img.shields.io/badge/Tests-48%20passed-26a69a.svg)
 ![Zero API Keys](https://img.shields.io/badge/API%20Keys-None%20Required-26a69a.svg)
 
 </div>

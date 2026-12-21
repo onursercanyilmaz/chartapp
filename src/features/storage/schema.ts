@@ -254,7 +254,18 @@ const watchlistItemSchema = z.object({
 
 const indicatorSchema = z.object({
   id: z.string(),
-  type: z.enum(['SMA', 'EMA', 'BB', 'VOLUME', 'RSI', 'MACD']),
+  type: z.enum([
+    'SMA',
+    'EMA',
+    'BB',
+    'VWAP',
+    'ICHIMOKU',
+    'VOLUME',
+    'RSI',
+    'STOCH_RSI',
+    'MACD',
+    'ATR',
+  ]),
   params: z.record(z.number()),
   color: z.string(),
   secondaryColor: z.string().optional(),

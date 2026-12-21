@@ -184,10 +184,19 @@ export interface Translations {
     SMA: string;
     EMA: string;
     BB: string;
+    VWAP: string;
+    ICHIMOKU: string;
     VOLUME: string;
     RSI: string;
+    STOCH_RSI: string;
     MACD: string;
+    ATR: string;
   };
+  multiEmaPreset: string;
+  multiEmaDesc: string;
+  customPeriod: string;
+  overlayIndicators: string;
+  oscillatorIndicators: string;
 
   // Status / hints
   drawingHintClickFirst: string;
@@ -380,10 +389,19 @@ export const translations: Record<Language, Translations> = {
       SMA: 'Basit Hareketli Ortalama (SMA)',
       EMA: 'Üssel Hareketli Ortalama (EMA)',
       BB: 'Bollinger Bantları (BB)',
+      VWAP: 'Hacim Ağırlıklı Ort. Fiyat (VWAP)',
+      ICHIMOKU: 'Ichimoku Bulutu (Ichimoku Cloud)',
       VOLUME: 'Hacim (Volume)',
       RSI: 'Göreceli Güç Endeksi (RSI)',
+      STOCH_RSI: 'Stokastik RSI (Stoch RSI)',
       MACD: 'MACD (12, 26, 9)',
+      ATR: 'Ortalama Gerçek Aralık (ATR)',
     },
+    multiEmaPreset: 'Çoklu EMA Seti (20 / 50 / 100 / 200)',
+    multiEmaDesc: 'Tek tıkla 4 farklı renkli EMA çizgisi ekler',
+    customPeriod: 'Özel Periyot',
+    overlayIndicators: 'Grafik Üzeri Göstergeler (Overlay)',
+    oscillatorIndicators: 'Alt Panel Osilatörleri',
 
     drawingHintClickFirst: 'Başlangıç noktası için grafiğe tıklayın',
     drawingHintClickNext: 'Sonraki nokta için tıklayın (İptal: Esc)',
@@ -574,10 +592,19 @@ export const translations: Record<Language, Translations> = {
       SMA: 'Simple Moving Average (SMA)',
       EMA: 'Exponential Moving Average (EMA)',
       BB: 'Bollinger Bands (BB)',
+      VWAP: 'Volume Weighted Avg Price (VWAP)',
+      ICHIMOKU: 'Ichimoku Cloud',
       VOLUME: 'Volume',
       RSI: 'Relative Strength Index (RSI)',
+      STOCH_RSI: 'Stochastic RSI (Stoch RSI)',
       MACD: 'MACD (12, 26, 9)',
+      ATR: 'Average True Range (ATR)',
     },
+    multiEmaPreset: 'Multi-EMA Ribbon (20 / 50 / 100 / 200)',
+    multiEmaDesc: 'Adds 4 color-coded EMA lines in one click',
+    customPeriod: 'Custom Period',
+    overlayIndicators: 'Chart Overlays',
+    oscillatorIndicators: 'Sub-pane Oscillators',
 
     drawingHintClickFirst: 'Click on the chart to place the first point',
     drawingHintClickNext: 'Click to place the next point (Cancel: Esc)',

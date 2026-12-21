@@ -32,11 +32,15 @@ import type {
 import { useT, useWorkspaceStore } from '../../store/workspaceStore';
 import { formatPrice, transformToHeikinAshi } from '../../features/market/marketService';
 import {
+  calculateATR,
   calculateBollingerBands,
   calculateEMA,
+  calculateIchimoku,
   calculateMACD,
   calculateRSI,
   calculateSMA,
+  calculateStochRSI,
+  calculateVWAP,
 } from '../../features/indicators/calculations';
 import {
   DEFAULT_DRAWING_STYLE,
@@ -91,9 +95,11 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     const volumeSeriesRef = useRef<ISeriesApi<any> | null>(null);
     const overlaySeriesRefs = useRef<ISeriesApi<any>[]>([]);
 
-    // Sub-pane refs for RSI / MACD
+    // Sub-pane refs for RSI / StochRSI / MACD / ATR
     const rsiContainerRef = useRef<HTMLDivElement>(null);
+    const stochRsiContainerRef = useRef<HTMLDivElement>(null);
     const macdContainerRef = useRef<HTMLDivElement>(null);
+    const atrContainerRef = useRef<HTMLDivElement>(null);
 
     const [hoveredCandle, setHoveredCandle] = useState<Candle | null>(null);
     const [pendingAnchors, setPendingAnchors] = useState<DrawingAnchor[]>([]);
@@ -134,7 +140,9 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     );
 
     const hasRSI = indicators.some((i) => i.type === 'RSI' && i.visible);
+    const hasStochRSI = indicators.some((i) => i.type === 'STOCH_RSI' && i.visible);
     const hasMACD = indicators.some((i) => i.type === 'MACD' && i.visible);
+    const hasATR = indicators.some((i) => i.type === 'ATR' && i.visible);
 
     // Coordinate conversion helpers (handles future space beyond last candle!)
     const timeToX = (time: number): number | null => {
@@ -664,6 +672,65 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           mid.setData(bb.middle.map((p) => ({ time: p.time as Time, value: p.value })));
           lower.setData(bb.lower.map((p) => ({ time: p.time as Time, value: p.value })));
           overlaySeriesRefs.current.push(upper, mid, lower);
+        } else if (ind.type === 'VWAP') {
+          const s = chart.addSeries(LineSeries, {
+            color: ind.color,
+            lineWidth: 2,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          s.setData(
+            calculateVWAP(candles).map((p) => ({
+              time: p.time as Time,
+              value: p.value,
+            }))
+          );
+          overlaySeriesRefs.current.push(s);
+        } else if (ind.type === 'ICHIMOKU') {
+          const ich = calculateIchimoku(
+            candles,
+            ind.params.conversion ?? 9,
+            ind.params.base ?? 26,
+            ind.params.spanB ?? 52,
+            ind.params.displacement ?? 26
+          );
+          const tenkanLine = chart.addSeries(LineSeries, {
+            color: '#2962ff',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          const kijunLine = chart.addSeries(LineSeries, {
+            color: '#ef5350',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          const spanALine = chart.addSeries(LineSeries, {
+            color: 'rgba(38, 166, 154, 0.85)',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          const spanBLine = chart.addSeries(LineSeries, {
+            color: 'rgba(239, 83, 80, 0.85)',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          const chikouLine = chart.addSeries(LineSeries, {
+            color: 'rgba(168, 85, 247, 0.75)',
+            lineWidth: 1,
+            lineStyle: 2,
+            priceLineVisible: false,
+            lastValueVisible: false,
+          });
+          tenkanLine.setData(ich.tenkan.map((p) => ({ time: p.time as Time, value: p.value })));
+          kijunLine.setData(ich.kijun.map((p) => ({ time: p.time as Time, value: p.value })));
+          spanALine.setData(ich.spanA.map((p) => ({ time: p.time as Time, value: p.value })));
+          spanBLine.setData(ich.spanB.map((p) => ({ time: p.time as Time, value: p.value })));
+          chikouLine.setData(ich.chikou.map((p) => ({ time: p.time as Time, value: p.value })));
+          overlaySeriesRefs.current.push(tenkanLine, kijunLine, spanALine, spanBLine, chikouLine);
         }
       }
 
@@ -715,13 +782,114 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
         }))
       );
       sub.timeScale().fitContent();
+      const syncHandler = (range: any) => {
+        if (range) sub.timeScale().setVisibleLogicalRange(range);
+      };
+      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
+        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
         ro.disconnect();
         sub.remove();
       };
     }, [hasRSI, candles, indicators, isDark]);
+
+    // Stochastic RSI sub-pane
+    useEffect(() => {
+      const el = stochRsiContainerRef.current;
+      if (!hasStochRSI || !el || candles.length === 0) return;
+      const ind = indicators.find((i) => i.type === 'STOCH_RSI' && i.visible) as IndicatorConfig;
+      const sub = createChart(el, {
+        width: el.clientWidth,
+        height: 110,
+        layout: {
+          background: { type: ColorType.Solid, color: isDark ? '#131722' : '#ffffff' },
+          textColor: isDark ? '#787b86' : '#6a6d78',
+        },
+        grid: {
+          vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
+          horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
+        },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+      });
+      const stoch = calculateStochRSI(
+        candles,
+        ind?.params.rsiPeriod ?? 14,
+        ind?.params.stochPeriod ?? 14,
+        ind?.params.smoothK ?? 3,
+        ind?.params.smoothD ?? 3
+      );
+      const kLine = sub.addSeries(LineSeries, {
+        color: ind?.color ?? '#2962ff',
+        lineWidth: 2,
+      });
+      const dLine = sub.addSeries(LineSeries, {
+        color: ind?.secondaryColor ?? '#f97316',
+        lineWidth: 1,
+        priceLineVisible: false,
+      });
+      kLine.createPriceLine({ price: 80, color: '#ef5350', lineWidth: 1, lineStyle: 2 });
+      kLine.createPriceLine({ price: 20, color: '#26a69a', lineWidth: 1, lineStyle: 2 });
+      kLine.setData(stoch.k.map((p) => ({ time: p.time as Time, value: p.value })));
+      dLine.setData(stoch.d.map((p) => ({ time: p.time as Time, value: p.value })));
+      sub.timeScale().fitContent();
+      const syncHandler = (range: any) => {
+        if (range) sub.timeScale().setVisibleLogicalRange(range);
+      };
+      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
+      ro.observe(el);
+      return () => {
+        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        ro.disconnect();
+        sub.remove();
+      };
+    }, [hasStochRSI, candles, indicators, isDark]);
+
+    // ATR sub-pane
+    useEffect(() => {
+      const el = atrContainerRef.current;
+      if (!hasATR || !el || candles.length === 0) return;
+      const ind = indicators.find((i) => i.type === 'ATR' && i.visible) as IndicatorConfig;
+      const sub = createChart(el, {
+        width: el.clientWidth,
+        height: 100,
+        layout: {
+          background: { type: ColorType.Solid, color: isDark ? '#131722' : '#ffffff' },
+          textColor: isDark ? '#787b86' : '#6a6d78',
+        },
+        grid: {
+          vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
+          horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
+        },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+      });
+      const atrLine = sub.addSeries(LineSeries, {
+        color: ind?.color ?? '#06b6d4',
+        lineWidth: 2,
+      });
+      atrLine.setData(
+        calculateATR(candles, ind?.params.period ?? 14).map((p) => ({
+          time: p.time as Time,
+          value: p.value,
+        }))
+      );
+      sub.timeScale().fitContent();
+      const syncHandler = (range: any) => {
+        if (range) sub.timeScale().setVisibleLogicalRange(range);
+      };
+      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
+      ro.observe(el);
+      return () => {
+        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        ro.disconnect();
+        sub.remove();
+      };
+    }, [hasATR, candles, indicators, isDark]);
 
     // MACD sub-pane
     useEffect(() => {
@@ -755,9 +923,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       mLine.setData(macdData.macd.map((p) => ({ time: p.time as Time, value: p.value })));
       sLine.setData(macdData.signal.map((p) => ({ time: p.time as Time, value: p.value })));
       sub.timeScale().fitContent();
+      const syncHandler = (range: any) => {
+        if (range) sub.timeScale().setVisibleLogicalRange(range);
+      };
+      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
+        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
         ro.disconnect();
         sub.remove();
       };
@@ -1141,14 +1314,25 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
 
             {/* Active overlay indicator badges */}
             {indicators
-              .filter((i) => i.visible && (i.type === 'SMA' || i.type === 'EMA' || i.type === 'BB'))
+              .filter(
+                (i) =>
+                  i.visible &&
+                  (i.type === 'SMA' ||
+                    i.type === 'EMA' ||
+                    i.type === 'BB' ||
+                    i.type === 'VWAP' ||
+                    i.type === 'ICHIMOKU')
+              )
               .map((ind) => (
                 <span
                   key={ind.id}
                   className="text-[11px] font-mono"
                   style={{ color: ind.color }}
                 >
-                  {ind.type}({Object.values(ind.params).join(',')})
+                  {ind.type}
+                  {Object.values(ind.params).length > 0
+                    ? `(${Object.values(ind.params).join(',')})`
+                    : ''}
                 </span>
               ))}
           </div>
@@ -1195,6 +1379,16 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           </div>
         )}
 
+        {/* Stoch RSI Sub-pane */}
+        {hasStochRSI && (
+          <div className="h-[110px] shrink-0 border-t border-[var(--tv-border)] relative">
+            <span className="pointer-events-none absolute top-1 left-2 z-10 text-[10px] font-mono text-[#2962ff]">
+              Stoch RSI (14, 14, 3, 3)
+            </span>
+            <div ref={stochRsiContainerRef} className="w-full h-full" />
+          </div>
+        )}
+
         {/* MACD Sub-pane */}
         {hasMACD && (
           <div className="h-[115px] shrink-0 border-t border-[var(--tv-border)] relative">
@@ -1202,6 +1396,16 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
               MACD (12, 26, 9)
             </span>
             <div ref={macdContainerRef} className="w-full h-full" />
+          </div>
+        )}
+
+        {/* ATR Sub-pane */}
+        {hasATR && (
+          <div className="h-[100px] shrink-0 border-t border-[var(--tv-border)] relative">
+            <span className="pointer-events-none absolute top-1 left-2 z-10 text-[10px] font-mono text-[#06b6d4]">
+              ATR (14)
+            </span>
+            <div ref={atrContainerRef} className="w-full h-full" />
           </div>
         )}
       </div>

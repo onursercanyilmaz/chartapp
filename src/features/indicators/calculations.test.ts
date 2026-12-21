@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Candle } from '../../types';
 import {
+  calculateATR,
   calculateBollingerBands,
   calculateEMA,
+  calculateIchimoku,
   calculateMACD,
   calculateRSI,
   calculateSMA,
+  calculateStochRSI,
+  calculateVWAP,
 } from './calculations';
 
 function makeCandles(closes: number[]): Candle[] {
@@ -128,6 +132,116 @@ describe('Technical Indicators', () => {
       expect(res.macd).toEqual([]);
       expect(res.signal).toEqual([]);
       expect(res.histogram).toEqual([]);
+    });
+  });
+
+  describe('calculateVWAP', () => {
+    it('computes exact cumulative VWAP and resets at UTC midnight', () => {
+      const day1 = 1700006400; // exact UTC midnight
+      const candles: Candle[] = [
+        { time: day1, open: 100, high: 110, low: 90, close: 100, volume: 10 }, // tp=100, pv=1000
+        { time: day1 + 3600, open: 100, high: 120, low: 100, close: 110, volume: 30 }, // tp=110, pv=3300 -> vwap=4300/40=107.5
+        { time: day1 + 86400, open: 200, high: 210, low: 190, close: 200, volume: 5 }, // resets -> tp=200
+      ];
+      const vwap = calculateVWAP(candles);
+      expect(vwap).toHaveLength(3);
+      expect(vwap[0].value).toBeCloseTo(100);
+      expect(vwap[1].value).toBeCloseTo(107.5);
+      expect(vwap[2].value).toBeCloseTo(200);
+    });
+
+    it('returns empty array for empty candles', () => {
+      expect(calculateVWAP([])).toEqual([]);
+    });
+  });
+
+  describe('calculateATR', () => {
+    it('computes exact Wilder ATR for uniform candles', () => {
+      const candles: Candle[] = Array.from({ length: 20 }, (_, i) => ({
+        time: 1700000000 + i * 3600,
+        open: 100,
+        high: 105,
+        low: 95,
+        close: 100,
+        volume: 1000,
+      }));
+      const atr = calculateATR(candles, 14);
+      expect(atr.length).toBe(6);
+      expect(atr[0].value).toBeCloseTo(10);
+      expect(atr[5].value).toBeCloseTo(10);
+    });
+
+    it('returns empty array when candles <= period', () => {
+      expect(calculateATR(makeCandles([10, 12, 11]), 14)).toEqual([]);
+    });
+  });
+
+  describe('calculateStochRSI', () => {
+    it('returns %K and %D bounded in [0, 100] for oscillating prices', () => {
+      const closes = Array.from({ length: 80 }, (_, i) => 100 + Math.sin(i / 2) * 8 + i * 0.05);
+      const { k, d } = calculateStochRSI(makeCandles(closes), 14, 14, 3, 3);
+      expect(k.length).toBeGreaterThan(20);
+      expect(d.length).toBe(k.length - 2);
+      for (const p of k) {
+        expect(p.value).toBeGreaterThanOrEqual(0);
+        expect(p.value).toBeLessThanOrEqual(100);
+      }
+      for (const p of d) {
+        expect(p.value).toBeGreaterThanOrEqual(0);
+        expect(p.value).toBeLessThanOrEqual(100);
+      }
+    });
+
+    it('returns empty arrays when insufficient data', () => {
+      const res = calculateStochRSI(makeCandles([1, 2, 3, 4, 5]), 14, 14, 3, 3);
+      expect(res.k).toEqual([]);
+      expect(res.d).toEqual([]);
+    });
+  });
+
+  describe('calculateIchimoku', () => {
+    it('computes exact Tenkan, Kijun, Span A, Span B and Chikou with proper displacements', () => {
+      const step = 3600;
+      const start = 1700000000;
+      const candles: Candle[] = Array.from({ length: 80 }, (_, i) => ({
+        time: start + i * step,
+        open: 100 + i,
+        high: 105 + i,
+        low: 95 + i,
+        close: 102 + i,
+        volume: 500,
+      }));
+      const ich = calculateIchimoku(candles, 9, 26, 52, 26);
+
+      // Tenkan(9) at index 8 (candles 0..8): HH = 105+8 = 113, LL = 95 -> mid = 104
+      expect(ich.tenkan[0].value).toBeCloseTo(104);
+      expect(ich.tenkan[0].time).toBe(start + 8 * step);
+
+      // Kijun(26) at index 25 (candles 0..25): HH = 105+25 = 130, LL = 95 -> mid = 112.5
+      expect(ich.kijun[0].value).toBeCloseTo(112.5);
+      expect(ich.kijun[0].time).toBe(start + 25 * step);
+
+      // Span A displaced forward by 25 bars (displacement - 1)
+      expect(ich.spanA[0].time).toBe(start + (25 + 25) * step);
+      const tenkanAt25 = (105 + 25 + (95 + 17)) / 2; // 121
+      expect(ich.spanA[0].value).toBeCloseTo((tenkanAt25 + 112.5) / 2);
+
+      // Span B(52) at index 51 (candles 0..51): HH = 105+51 = 156, LL = 95 -> mid = 125.5
+      expect(ich.spanB[0].value).toBeCloseTo(125.5);
+      expect(ich.spanB[0].time).toBe(start + (51 + 25) * step);
+
+      // Chikou shifted backward by 25 bars
+      expect(ich.chikou[0].time).toBe(start);
+      expect(ich.chikou[0].value).toBe(candles[25].close);
+    });
+
+    it('returns empty arrays for empty candles', () => {
+      const res = calculateIchimoku([]);
+      expect(res.tenkan).toEqual([]);
+      expect(res.kijun).toEqual([]);
+      expect(res.spanA).toEqual([]);
+      expect(res.spanB).toEqual([]);
+      expect(res.chikou).toEqual([]);
     });
   });
 });

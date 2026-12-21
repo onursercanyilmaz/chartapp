@@ -139,3 +139,194 @@ export function calculateMACD(
 
   return { macd, signal: sigLine, histogram };
 }
+
+/**
+ * Volume Weighted Average Price (VWAP) — resets daily at UTC midnight.
+ */
+export function calculateVWAP(candles: Candle[]): LinePoint[] {
+  const result: LinePoint[] = [];
+  if (candles.length === 0) return result;
+
+  let currentDay = -1;
+  let cumPV = 0;
+  let cumVol = 0;
+
+  for (const c of candles) {
+    const day = Math.floor(c.time / 86400);
+    if (day !== currentDay) {
+      currentDay = day;
+      cumPV = 0;
+      cumVol = 0;
+    }
+    const typicalPrice = (c.high + c.low + c.close) / 3;
+    const vol = Math.max(0, c.volume);
+    cumPV += typicalPrice * vol;
+    cumVol += vol;
+    if (cumVol > 0) {
+      result.push({ time: c.time, value: cumPV / cumVol });
+    } else {
+      result.push({ time: c.time, value: typicalPrice });
+    }
+  }
+  return result;
+}
+
+/**
+ * Average True Range (ATR) using Wilder's smoothing.
+ */
+export function calculateATR(candles: Candle[], period = 14): LinePoint[] {
+  const result: LinePoint[] = [];
+  if (period <= 0 || candles.length <= period) return result;
+
+  const trs: number[] = [candles[0].high - candles[0].low];
+  for (let i = 1; i < candles.length; i++) {
+    const c = candles[i];
+    const prevClose = candles[i - 1].close;
+    const tr = Math.max(
+      c.high - c.low,
+      Math.abs(c.high - prevClose),
+      Math.abs(c.low - prevClose)
+    );
+    trs.push(tr);
+  }
+
+  let sum = 0;
+  for (let i = 1; i <= period; i++) sum += trs[i];
+  let atr = sum / period;
+  result.push({ time: candles[period].time, value: atr });
+
+  for (let i = period + 1; i < candles.length; i++) {
+    atr = (atr * (period - 1) + trs[i]) / period;
+    result.push({ time: candles[i].time, value: atr });
+  }
+  return result;
+}
+
+function smaValues(values: LinePoint[], period: number): LinePoint[] {
+  const result: LinePoint[] = [];
+  if (period <= 0 || values.length < period) return result;
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i].value;
+    if (i >= period) sum -= values[i - period].value;
+    if (i >= period - 1) {
+      result.push({ time: values[i].time, value: sum / period });
+    }
+  }
+  return result;
+}
+
+/**
+ * Stochastic RSI (Stoch RSI) — standard TradingView parameters (14, 14, 3, 3).
+ */
+export function calculateStochRSI(
+  candles: Candle[],
+  rsiPeriod = 14,
+  stochPeriod = 14,
+  smoothK = 3,
+  smoothD = 3
+): { k: LinePoint[]; d: LinePoint[] } {
+  const rsi = calculateRSI(candles, rsiPeriod);
+  if (rsi.length < stochPeriod) return { k: [], d: [] };
+
+  const rawStoch: LinePoint[] = [];
+  for (let i = stochPeriod - 1; i < rsi.length; i++) {
+    let minR = Infinity;
+    let maxR = -Infinity;
+    for (let j = i - stochPeriod + 1; j <= i; j++) {
+      if (rsi[j].value < minR) minR = rsi[j].value;
+      if (rsi[j].value > maxR) maxR = rsi[j].value;
+    }
+    const range = maxR - minR;
+    const val = range === 0 ? 0 : ((rsi[i].value - minR) / range) * 100;
+    rawStoch.push({ time: rsi[i].time, value: val });
+  }
+
+  const k = smaValues(rawStoch, smoothK);
+  const d = smaValues(k, smoothD);
+  return { k, d };
+}
+
+export interface IchimokuResult {
+  tenkan: LinePoint[];
+  kijun: LinePoint[];
+  spanA: LinePoint[];
+  spanB: LinePoint[];
+  chikou: LinePoint[];
+}
+
+function donchianMid(candles: Candle[], endIdx: number, period: number): number {
+  let highest = -Infinity;
+  let lowest = Infinity;
+  for (let j = endIdx - period + 1; j <= endIdx; j++) {
+    if (candles[j].high > highest) highest = candles[j].high;
+    if (candles[j].low < lowest) lowest = candles[j].low;
+  }
+  return (highest + lowest) / 2;
+}
+
+/**
+ * Ichimoku Kinko Hyo (Ichimoku Cloud) — standard (9, 26, 52, 26) settings.
+ */
+export function calculateIchimoku(
+  candles: Candle[],
+  conversionPeriod = 9,
+  basePeriod = 26,
+  spanBPeriod = 52,
+  displacement = 26
+): IchimokuResult {
+  const tenkan: LinePoint[] = [];
+  const kijun: LinePoint[] = [];
+  const spanA: LinePoint[] = [];
+  const spanB: LinePoint[] = [];
+  const chikou: LinePoint[] = [];
+
+  if (candles.length === 0) return { tenkan, kijun, spanA, spanB, chikou };
+
+  const shift = Math.max(1, displacement - 1);
+  const step =
+    candles.length >= 2 ? Math.max(1, candles[candles.length - 1].time - candles[candles.length - 2].time) : 3600;
+
+  const projectTime = (idx: number): number => {
+    if (idx < 0) return candles[0].time + idx * step;
+    if (idx >= candles.length) {
+      return candles[candles.length - 1].time + (idx - (candles.length - 1)) * step;
+    }
+    return candles[idx].time;
+  };
+
+  const tenkanMap = new Map<number, number>();
+  const kijunMap = new Map<number, number>();
+
+  for (let i = 0; i < candles.length; i++) {
+    const t = candles[i].time;
+
+    if (i >= conversionPeriod - 1) {
+      const val = donchianMid(candles, i, conversionPeriod);
+      tenkan.push({ time: t, value: val });
+      tenkanMap.set(i, val);
+    }
+
+    if (i >= basePeriod - 1) {
+      const val = donchianMid(candles, i, basePeriod);
+      kijun.push({ time: t, value: val });
+      kijunMap.set(i, val);
+    }
+
+    if (tenkanMap.has(i) && kijunMap.has(i)) {
+      const a = ((tenkanMap.get(i) as number) + (kijunMap.get(i) as number)) / 2;
+      spanA.push({ time: projectTime(i + shift), value: a });
+    }
+
+    if (i >= spanBPeriod - 1) {
+      const b = donchianMid(candles, i, spanBPeriod);
+      spanB.push({ time: projectTime(i + shift), value: b });
+    }
+
+    if (i >= shift) {
+      chikou.push({ time: candles[i - shift].time, value: candles[i].close });
+    }
+  }
+
+  return { tenkan, kijun, spanA, spanB, chikou };
+}

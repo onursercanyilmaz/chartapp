@@ -108,7 +108,17 @@ export interface DrawingObject {
   updatedAt: number;
 }
 
-export type IndicatorType = 'SMA' | 'EMA' | 'BB' | 'VOLUME' | 'RSI' | 'MACD';
+export type IndicatorType =
+  | 'SMA'
+  | 'EMA'
+  | 'BB'
+  | 'VWAP'
+  | 'ICHIMOKU'
+  | 'VOLUME'
+  | 'RSI'
+  | 'STOCH_RSI'
+  | 'MACD'
+  | 'ATR';
 
 export interface IndicatorConfig {
   id: string;

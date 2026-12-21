@@ -38,20 +38,26 @@ describe('UI Components Integration', () => {
     expect(useWorkspaceStore.getState().preferences.activeTimeframe).toBe('4h');
   });
 
-  it('IndicatorsModal adds and removes indicators', () => {
+  it('IndicatorsModal adds Multi-EMA ribbon, RSI and Stoch RSI', () => {
     render(<IndicatorsModal onClose={() => {}} />);
     const initialCount =
       (useWorkspaceStore.getState().indicatorsBySymbol.XAUUSD ?? []).length;
 
-    const addButtons = screen.getAllByText(/SMA|EMA|Bollinger|RSI|MACD/);
-    expect(addButtons.length).toBeGreaterThan(0);
-
-    // Click RSI button to add RSI
-    const rsiBtn = screen.getByRole('button', { name: /RSI/i });
-    fireEvent.click(rsiBtn);
+    // Click one-click Multi-EMA Ribbon (20 / 50 / 100 / 200) — EMA 20 already exists so 3 added
+    const multiEmaBtn = screen.getByRole('button', { name: /Çoklu EMA|Multi-EMA/i });
+    fireEvent.click(multiEmaBtn);
     expect(useWorkspaceStore.getState().indicatorsBySymbol.XAUUSD?.length).toBe(
-      initialCount + 1
+      initialCount + 3
     );
+
+    // Click Stoch RSI
+    const stochBtn = screen.getByRole('button', { name: /Stokastik RSI|Stochastic RSI/i });
+    fireEvent.click(stochBtn);
+    expect(
+      useWorkspaceStore
+        .getState()
+        .indicatorsBySymbol.XAUUSD?.some((i) => i.type === 'STOCH_RSI')
+    ).toBe(true);
   });
 
   it('BackupModal displays workspace stats and rejects invalid JSON upload', async () => {
