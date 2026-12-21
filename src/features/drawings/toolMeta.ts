@@ -68,6 +68,12 @@ export const TOOL_SPECS: Record<DrawingTool, ToolSpec> = {
     requiredAnchors: 3,
     defaultStyle: { color: '#ef5350', fillColor: '#ef5350', fillOpacity: 0.12, lineWidth: 2 },
   },
+  arc: {
+    id: 'arc',
+    group: 'shapes',
+    requiredAnchors: 3,
+    defaultStyle: { color: '#26a69a', fillColor: '#26a69a', fillOpacity: 0.14, lineWidth: 2 },
+  },
 
   text: { id: 'text', group: 'annotation', requiredAnchors: 1, defaultStyle: { color: '#d1d4dc', fontSize: 13 } },
   callout: { id: 'callout', group: 'annotation', requiredAnchors: 2, defaultStyle: { color: '#2962ff', fillColor: '#1e222d', fillOpacity: 0.92, fontSize: 12 } },
@@ -134,7 +140,7 @@ export const TOOL_GROUPS: Array<{
     ],
   },
   { key: 'fib', tools: ['fib_retracement', 'fib_extension'] },
-  { key: 'shapes', tools: ['brush', 'highlighter', 'rectangle', 'ellipse', 'triangle'] },
+  { key: 'shapes', tools: ['brush', 'highlighter', 'rectangle', 'ellipse', 'triangle', 'arc'] },
   { key: 'annotation', tools: ['text', 'callout', 'price_label'] },
   {
     key: 'prediction',

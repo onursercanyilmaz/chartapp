@@ -409,6 +409,39 @@ export function renderDrawing(
       break;
     }
 
+    case 'arc': {
+      if (!p1) break;
+      if (!p2) {
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        break;
+      }
+      // Quadratic Bezier control point so the smooth cup/arch passes EXACTLY through p2 at t = 0.5
+      const cpX = 2 * p2.x - 0.5 * (p0.x + p1.x);
+      const cpY = 2 * p2.y - 0.5 * (p0.y + p1.y);
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.quadraticCurveTo(cpX, cpY, p1.x, p1.y);
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle dashed neckline connecting start & end (great for Cup & Handle!)
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = hexToRgba(style.color, 0.45);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
     case 'brush':
     case 'highlighter': {
       if (points.length < 2) break;

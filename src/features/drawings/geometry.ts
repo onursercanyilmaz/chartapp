@@ -207,6 +207,28 @@ export function hitTestDrawing(
       }
       return { hit: false, handleIndex: -1 };
     }
+    case 'arc': {
+      if (!p1) return { hit: false, handleIndex: -1 };
+      if (!p2) return { hit: distToSegment(mouse, p0, p1) <= LINE_TOL, handleIndex: -1 };
+      // Quadratic Bezier control point so curve passes through p2 at t = 0.5
+      const cpX = 2 * p2.x - 0.5 * (p0.x + p1.x);
+      const cpY = 2 * p2.y - 0.5 * (p0.y + p1.y);
+      const STEPS = 20;
+      let prev = p0;
+      for (let i = 1; i <= STEPS; i++) {
+        const t = i / STEPS;
+        const inv = 1 - t;
+        const pt = {
+          x: inv * inv * p0.x + 2 * inv * t * cpX + t * t * p1.x,
+          y: inv * inv * p0.y + 2 * inv * t * cpY + t * t * p1.y,
+        };
+        if (distToSegment(mouse, prev, pt) <= LINE_TOL + 2) {
+          return { hit: true, handleIndex: -1 };
+        }
+        prev = pt;
+      }
+      return { hit: false, handleIndex: -1 };
+    }
     case 'text':
     case 'price_label': {
       return {

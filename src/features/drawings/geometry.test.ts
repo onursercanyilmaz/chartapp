@@ -91,6 +91,19 @@ describe('Drawing Geometry', () => {
       { time: 2, price: 2 },
     ]);
     expect(hitTestDrawing(brush, { x: 50, y: 51 }, [{ x: 10, y: 50 }, { x: 90, y: 50 }], 800, 600).hit).toBe(true);
+
+    // 3-point Cup/Arc curve passing through p2 at (50, 120)
+    const arc = makeDrawing('arc', [
+      { time: 1, price: 100 },
+      { time: 3, price: 100 },
+      { time: 2, price: 80 },
+    ]);
+    expect(
+      hitTestDrawing(arc, { x: 50, y: 120 }, [{ x: 10, y: 50 }, { x: 90, y: 50 }, { x: 50, y: 120 }], 800, 600).hit
+    ).toBe(true);
+    expect(
+      hitTestDrawing(arc, { x: 50, y: 10 }, [{ x: 10, y: 50 }, { x: 90, y: 50 }, { x: 50, y: 120 }], 800, 600).hit
+    ).toBe(false);
   });
 
   it('converts hex colors to rgba safely', () => {

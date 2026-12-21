@@ -224,6 +224,7 @@ const drawingSchema = z.object({
     'rectangle',
     'ellipse',
     'triangle',
+    'arc',
     'text',
     'callout',
     'price_label',

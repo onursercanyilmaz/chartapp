@@ -68,6 +68,7 @@ export type DrawingTool =
   | 'rectangle'
   | 'ellipse'
   | 'triangle'
+  | 'arc'
   | 'text'
   | 'callout'
   | 'price_label'

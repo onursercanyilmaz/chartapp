@@ -73,6 +73,7 @@ export interface Translations {
     rectangle: string;
     ellipse: string;
     triangle: string;
+    arc: string;
     text: string;
     callout: string;
     price_label: string;
@@ -285,6 +286,7 @@ export const translations: Record<Language, Translations> = {
       rectangle: 'Dikdörtgen (Bölge)',
       ellipse: 'Elips / Daire',
       triangle: 'Üçgen',
+      arc: 'Yay (Arc / Fincan)',
       text: 'Metin',
       callout: 'Konuşma Balonu',
       price_label: 'Fiyat Etiketi',
@@ -490,6 +492,7 @@ export const translations: Record<Language, Translations> = {
       rectangle: 'Rectangle',
       ellipse: 'Ellipse / Circle',
       triangle: 'Triangle',
+      arc: 'Arc (Cup Curve)',
       text: 'Text',
       callout: 'Callout',
       price_label: 'Price Label',

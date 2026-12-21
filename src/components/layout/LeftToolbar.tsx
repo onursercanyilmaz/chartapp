@@ -61,6 +61,7 @@ const TOOL_ICONS: Record<DrawingTool, typeof Crosshair> = {
   rectangle: Square,
   ellipse: Circle,
   triangle: Triangle,
+  arc: TrendingUp,
   text: Type,
   callout: MessageSquare,
   price_label: Tag,
