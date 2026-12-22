@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ChartApp",
+  "version": "1.0.0",
+  "identifier": "com.chartapp.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ChartApp — Technical Analysis",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "../public/favicon.svg",
+      "../public/logo.svg"
+    ],
+    "category": "Finance",
+    "shortDescription": "Open-source, local-first TradingView alternative",
+    "longDescription": "Free, local-first technical analysis workstation powered by Binance & Coinbase public APIs with localStorage persistence and JSON backup."
+  }
+}

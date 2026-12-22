@@ -1,0 +1,13 @@
+[package]
+name = "chartapp"
+version = "1.0.0"
+description = "Open-source, local-first TradingView alternative"
+authors = ["ChartApp Contributors"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -12,6 +12,7 @@ Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, ind
 
 [![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-chartapp.weboneapps.com-2962ff?style=flat)](https://chartapp.weboneapps.com)
 [![GitHub Pages](https://img.shields.io/badge/Mirror-GitHub%20Pages-1e222d?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
+[![Masaüstü İndir](https://img.shields.io/badge/Masa%C3%BCst%C3%BC-Windows%20%7C%20macOS%20%7C%20Linux-26a69a?style=flat)](https://github.com/onursercanyilmaz/chartapp/releases/latest)
 [![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
