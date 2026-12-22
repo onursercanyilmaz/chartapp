@@ -21,6 +21,10 @@ No backend. No accounts. No API keys. Your drawings, watchlists, indicators, pri
 
 </div>
 
+<p align="center">
+  <img src="public/preview.png" alt="ChartApp Live Screenshot" width="100%" />
+</p>
+
 ---
 
 ## Why ChartApp?
@@ -156,8 +160,9 @@ npm run test:watch  # Run tests in watch mode
 - [x] Multi-year historical candle pagination & Vite `manualChunks` code splitting
 - [x] GitHub Actions CI workflow (`npm test` + `npm run build`)
 - [ ] Optional user-provided **Twelve Data API key** for direct spot FX `XAU/USD`
-- [ ] Multi-chart split layout (`2x1`, `2x2`)
-- [ ] Desktop packaging via **Tauri**
+- [x] Multi-chart split layout (`1x1`, `2x1`, `2x2`)
+- [x] Responsive mobile drawer & live README preview screenshot
+- [x] Desktop packaging guide via **Tauri** (`docs/DESKTOP.md`)
 - [ ] Playwright E2E tests for canvas drawing interactions
 
 ---

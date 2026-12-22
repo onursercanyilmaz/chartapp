@@ -4,6 +4,7 @@ import {
   Camera,
   ChevronDown,
   Database,
+  LayoutGrid,
   Maximize2,
   Minimize2,
   Moon,
@@ -42,6 +43,8 @@ interface TopBarProps {
   onScreenshot: () => void;
   onToggleReplay: () => void;
   replayActive: boolean;
+  layoutMode: '1x1' | '2x1' | '2x2';
+  onCycleLayout: () => void;
   connectionStatus: 'live' | 'connecting' | 'demo';
   activeProvider: string;
 }
@@ -53,6 +56,8 @@ export function TopBar({
   onScreenshot,
   onToggleReplay,
   replayActive,
+  layoutMode,
+  onCycleLayout,
   connectionStatus,
   activeProvider,
 }: TopBarProps) {
@@ -257,6 +262,19 @@ export function TopBar({
 
       {/* Spacer */}
       <div className="flex-1" />
+
+      {/* Multi-chart layout toggle (1x1 / 2x1 / 2x2) */}
+      <button
+        type="button"
+        onClick={onCycleLayout}
+        className={`tv-btn h-7 px-2 text-[11px] font-mono font-semibold ${
+          layoutMode !== '1x1' ? 'tv-btn-active' : ''
+        }`}
+        title={`Layout: ${layoutMode}`}
+      >
+        <LayoutGrid className="w-3.5 h-3.5" />
+        <span>{layoutMode}</span>
+      </button>
 
       {/* JSON Backup / Import / Export */}
       <button

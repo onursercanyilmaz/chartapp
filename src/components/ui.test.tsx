@@ -24,6 +24,8 @@ describe('UI Components Integration', () => {
         onScreenshot={() => {}}
         onToggleReplay={() => {}}
         replayActive={false}
+        layoutMode="1x1"
+        onCycleLayout={() => {}}
         connectionStatus="live"
         activeProvider="binance"
       />

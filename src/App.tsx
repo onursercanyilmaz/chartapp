@@ -15,6 +15,7 @@ import {
   type TradingChartHandle,
 } from './components/chart/TradingChart';
 import { BarReplayBar } from './components/chart/BarReplayBar';
+import { MiniChartPane } from './components/chart/MiniChartPane';
 import { RightPanel } from './components/watchlist/RightPanel';
 import { SymbolSearchModal } from './components/modals/SymbolSearchModal';
 import { BackupModal } from './components/modals/BackupModal';
@@ -45,6 +46,9 @@ export function App() {
   const [symbolModalOpen, setSymbolModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [indicatorsModalOpen, setIndicatorsModalOpen] = useState(false);
+
+  // Multi-chart layout state (1x1 / 2x1 / 2x2)
+  const [layoutMode, setLayoutMode] = useState<'1x1' | '2x1' | '2x2'>('1x1');
 
   // Bar Replay (Backtest) state
   const [replayActive, setReplayActive] = useState(false);
@@ -124,7 +128,21 @@ export function App() {
 
     start();
 
-    return () => {
+    const companionItems = useMemo(() => {
+    const others = watchlist
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .filter((w) => w.symbol !== activeItem.symbol);
+    if (layoutMode === '2x1') return others.slice(0, 1);
+    if (layoutMode === '2x2') return others.slice(0, 3);
+    return [];
+  }, [watchlist, activeItem.symbol, layoutMode]);
+
+  const handleCycleLayout = () => {
+    setLayoutMode((m) => (m === '1x1' ? '2x1' : m === '2x1' ? '2x2' : '1x1'));
+  };
+
+  return () => {
       cancelled = true;
       unsubscribe();
     };
@@ -181,6 +199,20 @@ export function App() {
     }
   };
 
+  const companionItems = useMemo(() => {
+    const others = watchlist
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .filter((w) => w.symbol !== activeItem.symbol);
+    if (layoutMode === '2x1') return others.slice(0, 1);
+    if (layoutMode === '2x2') return others.slice(0, 3);
+    return [];
+  }, [watchlist, activeItem.symbol, layoutMode]);
+
+  const handleCycleLayout = () => {
+    setLayoutMode((m) => (m === '1x1' ? '2x1' : m === '2x1' ? '2x2' : '1x1'));
+  };
+
   return (
     <div className="w-screen h-screen flex flex-col bg-[var(--tv-bg)] text-[var(--tv-text)] overflow-hidden">
       {/* Storage quota warning banner */}
@@ -199,24 +231,47 @@ export function App() {
         onScreenshot={() => chartRef.current?.takeScreenshot()}
         onToggleReplay={handleToggleReplay}
         replayActive={replayActive}
+        layoutMode={layoutMode}
+        onCycleLayout={handleCycleLayout}
         connectionStatus={connectionStatus}
         activeProvider={usedProvider}
       />
 
       {/* Main Workspace */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
         {/* Left Drawing Toolbar */}
         <LeftToolbar onZoomIn={() => chartRef.current?.zoomIn()} />
 
-        {/* Center Chart + Bottom Bar */}
+        {/* Center Chart Grid + Bottom Bar */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
-          <TradingChart
-            ref={chartRef}
-            item={activeItem}
-            candles={displayedCandles}
-            usedProvider={usedProvider}
-            isLive={isLive && !replayActive}
-          />
+          <div
+            className={`flex-1 min-h-0 min-w-0 ${
+              layoutMode === '1x1'
+                ? 'flex flex-col'
+                : layoutMode === '2x1'
+                  ? 'grid grid-cols-1 md:grid-cols-2'
+                  : 'grid grid-cols-1 md:grid-cols-2 grid-rows-2'
+            }`}
+          >
+            <TradingChart
+              ref={chartRef}
+              item={activeItem}
+              candles={displayedCandles}
+              usedProvider={usedProvider}
+              isLive={isLive && !replayActive}
+            />
+            {companionItems.map((ci) => (
+              <MiniChartPane
+                key={ci.symbol}
+                item={ci}
+                defaultTimeframe={preferences.activeTimeframe}
+                onFocus={(sym) => {
+                  setActiveSymbol(sym);
+                  setLayoutMode('1x1');
+                }}
+              />
+            ))}
+          </div>
           <BottomBar
             onSelectRange={(range: RangePreset) => chartRef.current?.setRangePreset(range)}
             onUploadCsv={handleUploadCsv}
@@ -224,9 +279,17 @@ export function App() {
           />
         </div>
 
-        {/* Right Panel (Watchlist / Object Tree / Notes) */}
+        {/* Right Panel (inline on desktop, overlay drawer on mobile) */}
         {rightPanelOpen && (
-          <RightPanel onOpenSymbolSearch={() => setSymbolModalOpen(true)} />
+          <>
+            <div
+              className="fixed inset-0 bg-black/45 z-30 lg:hidden"
+              onClick={() => useWorkspaceStore.getState().setRightPanelOpen(false)}
+            />
+            <div className="fixed right-0 top-[42px] bottom-0 z-40 flex lg:static lg:z-auto">
+              <RightPanel onOpenSymbolSearch={() => setSymbolModalOpen(true)} />
+            </div>
+          </>
         )}
       </div>
 

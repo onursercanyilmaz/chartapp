@@ -21,6 +21,10 @@ Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, ind
 
 </div>
 
+<p align="center">
+  <img src="public/preview.png" alt="ChartApp Canlı Ekran Görüntüsü" width="100%" />
+</p>
+
 ---
 
 ## Neden ChartApp?
