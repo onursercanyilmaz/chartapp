@@ -4,15 +4,16 @@
 
 **Açık kaynak, yerel öncelikli (local-first) TradingView benzeri grafik ve teknik analiz uygulaması.**
 
-Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, indikatörleriniz ve notlarınız tarayıcınızda (`localStorage`) saklanır ve tek tıkla **JSON olarak dışa/içe aktarılabilir**.
+Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, indikatörleriniz, fiyat alarmlarınız ve notlarınız tarayıcınızda (`localStorage`) saklanır ve tek tıkla **JSON olarak dışa/içe aktarılabilir**.
 
 [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Katkı & Test Rehberi**](CONTRIBUTING.md)
 
+[![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff.svg)
-![Tests](https://img.shields.io/badge/Tests-62%20passed-26a69a.svg)
+![Tests](https://img.shields.io/badge/Tests-65%20passed-26a69a.svg)
 ![Zero API Keys](https://img.shields.io/badge/API%20Keys-Gerekmez-26a69a.svg)
 
 </div>
@@ -21,76 +22,79 @@ Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, ind
 
 ## Neden ChartApp?
 
-Çoğu grafik platformu teknik analiz çizimlerinizi abonelik duvarlarının veya bulut hesaplarının arkasına kilitler. **ChartApp** şu ilkelerle tasarlandı:
-
-- **Ücretsiz ve Token Gerektirmez:** **Binance** ve **Coinbase** açık/public API'lerinden doğrudan canlı veri akışı (ek olarak **CSV yükleme** ve çevrimdışı **Demo** modu).
-- **Tam Veri Sahipliği (`localStorage`):** Tüm çizimler, favoriler, göstergeler ve notlar otomatik olarak tarayıcıda saklanır; doğrulanmış JSON dosyasıyla yedeklenebilir veya başka cihaza taşınabilir.
-- **TradingView Deneyimi:** Koyu/açık tema, sol gruplu çizim araç çubuğu, yüzen stil çubuğu, sağ panel, klavye kısayolları ve anlık **Türkçe / İngilizce (`TR / EN`)** çift dil desteği.
-- **Mantıksal Koordinatlı Çizimler:** Tüm çizimler piksel olarak değil **`{ time, price }`** çiftleriyle kaydedilir. Ekran boyutu değişse, yakınlaştırma/kaydırma yapılsa veya zaman dilimi değiştirilse bile çizimleriniz gerçek fiyat/zaman noktasına yapışık kalır.
+- **Ücretsiz ve Token Gerektirmez:** **Binance** ve **Coinbase** public API'lerinden **2.000+ canlı çift** (`XAUUSD`, **`XAUTRYG` Gram Altın**, **`USDTRY`**, kripto ve forex) otomatik yüklenir ve aranabilir.
+- **Tam Veri Sahipliği (`localStorage`):** Tüm çizimler, favoriler, göstergeler, alarmlar ve notlar tarayıcınızda saklanır; **Zod** doğrulamalı JSON ile yedeklenip taşınabilir.
+- **TradingView Deneyimi:** Koyu/açık tema, sol araç çubuğu + hızlı erişim düğmeleri, yüzen stil çubuğu, **sağ tık bağlam menüsü**, **Bar Replay (Backtest)** modu ve anlık **Türkçe / İngilizce (`TR / EN`)** çift dil desteği.
+- **60 FPS Mantıksal Koordinatlı Çizimler:** Tüm çizimler piksel değil **`{ time, price }`** çiftleriyle tutulur; binary-search interpolasyon ve `requestAnimationFrame` senkronu sayesinde zoom, pan, Y-ekseni sürükleme, pencere boyutu ve zaman dilimi değişimlerinde (`1m ↔ 1M`) çizimler mumlara milimetrik yapışık kalır.
 
 ---
 
 ## Özellikler
 
-### Grafik Motoru
-- TradingView'ın açık kaynak **[`lightweight-charts`](https://github.com/tradingview/lightweight-charts) v5** (Apache 2.0) motoru
+### Grafik Motoru & Backtest
+- TradingView açık kaynak **[`lightweight-charts`](https://github.com/tradingview/lightweight-charts) v5** (Apache 2.0)
 - **7 Grafik Tipi:** Mum *(varsayılan)*, İçi Boş Mum, Heikin Ashi, Çubuk (Bar), Çizgi, Alan, Baseline
 - **9 Zaman Dilimi:** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1D`, `1W`, `1M`
-- Canlı OHLC bilgi satırı, hacim (volume), `log` / `auto` ölçek, tarih aralığı kısayolları (`1G`, `5G`, `1A`, `3A`, `6A`, `1Y`, `Tümü`) ve PNG ekran görüntüsü indirme
+- **Çok Yıllı Geçmiş (Sayfalama):** Binance (**2.000 mum** / `1D`'de ~5.5 yıl) ve Coinbase (**~1.200 mum** / `1D`'de ~3.3 yıl)
+- **Bar Replay Modu:** `1x / 2x / 5x` hızında geçmiş mumları adım adım oynatma/durdurma
+- Canlı OHLC bilgi satırı, **canlı mum kapanış geri sayım sayacı**, hacim, `log` / `auto` ölçek, **sağ tık menüsü** ve PNG ekran görüntüsü indirme
 
 ### Teknik Analiz Çizim Araçları
-Her çizim **sembole özel** kaydedilir (ör. `XAUUSD` çizimleri `BTCUSD`'den tamamen ayrıdır):
-- **Trend & Çizgiler:** Trend Çizgisi, Işın (Ray), Bilgi Çizgisi, Uzatılmış Çizgi, Yatay Çizgi, Yatay Işın, Dikey Çizgi, Çapraz Çizgi, Paralel Kanal
-- **Fibonacci:** Fib Düzeltme, Fib Uzatma
-- **Şekiller & Serbest:** Dikdörtgen, Elips/Daire, Üçgen, Serbest Fırça, Fosforlu Kalem
+Her çizim **sembole özel** kaydedilir:
+- **Trend & Çizgiler:** Trend Çizgisi, Işın (Ray), Bilgi Çizgisi, Uzatılmış Çizgi, **Trend Açısı (`°`)**, Yatay Çizgi, Yatay Işın, Dikey Çizgi, Çapraz Çizgi, Paralel Kanal, **OLS Regresyon Trend Kanalı (`±2σ`)**
+- **Fibonacci:** Fib Düzeltme, Fib Uzatma, **Fib Kanalı (`Fib Channel`)**
+- **Şekiller & Serbest:** Dikdörtgen, Elips/Daire, Üçgen, **3 Noktalı Yay (`Arc / Cup & Handle`)**, Serbest Fırça, Fosforlu Kalem
 - **Metin & Etiketler:** Metin, Konuşma Balonu, Fiyat Etiketi
-- **Pozisyon & Ölçüm:** Long Pozisyon (R:R kutusu), Short Pozisyon (R:R kutusu), Fiyat Aralığı, Tarih Aralığı, Tarih & Fiyat Aralığı, Cetvel
-- **Yardımcılar:** Zayıf/Güçlü **Mıknatıs Modu** (OHLC'ye otomatik yapışma), Çizim Modunda Kal, Tümünü Kilitle/Gizle, Silgi, Geri Al/İleri Al (`Ctrl+Z` / `Ctrl+Y`) ve Yüzen Stil Çubuğu
+- **Pozisyon & Ölçüm:** Bağımsız **`Entry / TP / SL`** tutamaçlı **Long / Short Pozisyon (`R:R`)**, Fiyat Aralığı, Tarih Aralığı, Tarih & Fiyat Aralığı, Cetvel
+- **Hızlı Erişim & Kontroller:** Sol çubukta `Regression Trend`, `Parallel Channel`, `Horizontal Line`, `Price Range`, `Date Range`, `Ruler` hızlı düğmeleri, Mıknatıs modu (OHLC), `cursor` modunda sürükle-taşı/boyutlandır, `Ctrl+Z` / `Ctrl+Y`, yüzen stil çubuğu
 
-### Sağ Panel
-- **Favoriler (Watchlist):** Anlık fiyat ve 24s değişim %, sembol ekle/sil/sırala, renkli etiket bayrakları ve çizim sayısı rozeti
-- **Nesne Ağacı (Object Tree):** Aktif sembole ait tüm çizimleri listele, kilitle, gizle/göster veya sil
-- **Notlar:** Sembol bazlı otomatik kaydedilen analiz notları (JSON yedeğine dahildir)
+### Teknik Göstergeler & Sol Üst Liste
+- **Tek Tıkla Çoklu EMA Seti (`20 / 50 / 100 / 200`):** 4 farklı renkli EMA çizgisini tek tıkla ekler
+- **Özel Periyot & Renk Ekleyici:** `EMA`, `SMA` veya `RSI` için sınırsız sayıda özel periyot (`2–500`)
+- **Overlay:** `SMA`, `EMA`, **Bollinger Bantları**, **VWAP** (UTC günlük sıfırlamalı), **Ichimoku Bulutu (`9, 26, 52, 26`)**, Hacim
+- **Zaman Ekseni Senkronlu Alt Paneller:** `RSI`, **Stokastik RSI (`14, 14, 3, 3`)**, `MACD (12, 26, 9)`, **ATR (`14`)**
+- **TradingView Tarzı Sol Üst Liste:** Ekli tüm göstergeler (`Vol` dahil) yarı saydam olarak listelenir; üzerine gelince **Gizle / Göster** ve **Kaldır** düğmeleri çıkar
 
-### Teknik Göstergeler
-- **Ana Grafik Üzerinde:** SMA, EMA, Bollinger Bantları, Hacim (Volume)
-- **Alt Panellerde:** RSI (Wilder), MACD (çizgi, sinyal, histogram)
-
-### JSON Yedekleme & Geri Yükleme
-- **Zod** şema doğrulaması (`schemaVersion: 1`)
-- Tek tıkla **JSON İndir** (`chartapp-backup-YYYY-AA-GG.json`)
-- **JSON İçe Aktar:** Önizleme özetiyle **Birleştir (Merge)** veya **Üzerine Yaz (Replace)** seçenekleri
+### Sağ Panel & Yerel Fiyat Alarmları
+- **Favoriler (Watchlist):** Anlık fiyat ve 24s değişim %, **sürükle-bırak sıralama**, renkli etiketler, çizim sayısı rozeti
+- **Nesne Ağacı:** Aktif sembolün tüm çizimlerini seçme, kilitleme, gizleme/gösterme ve silme
+- **Notlar:** Sembol bazlı otomatik kaydedilen analiz notları
+- **Yerel Fiyat Alarmları:** Grafikte sağ tıkla `above / below` alarmı kurma; canlı fiyat hedefi geçtiğinde tek seferlik bildirim
 
 ---
 
 ## Ücretsiz Veri Kaynağı API'leri (Token Gerekmez)
 
-| Sağlayıcı | Protokol | Örnek Semboller | Açıklama |
+| Sağlayıcı | Protokol | Kapsam | Açıklama |
 |---|---|---|---|
-| **Binance Public API** | REST + WebSocket | `PAXGUSDT` (`XAUUSD` proxy), `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `BTCUSDT` | Ücretsiz, 7/24 canlı mum, API key yok |
-| **Coinbase Exchange Public API** | REST + WebSocket | `BTC-USD`, `ETH-USD`, `AVAX-USD`, `SOL-USD` | Ücretsiz, doğrudan USD pariteleri, API key yok |
-| **CSV İçe Aktar** | Yerel Dosya | İstediğiniz sembol | `time, open, high, low, close, volume` sütunlu CSV yükleme |
-| **Demo Üreteci** | Yerleşik | İstediğiniz sembol | İnternet yokken deterministik çevrimdışı mod |
+| **Binance Public API** | REST + WebSocket | **Tüm aktif `TRADING` pariteleri** | Ücretsiz, 7/24 canlı (2.000 mum), API key yok |
+| **Coinbase Exchange Public API** | REST + WebSocket | **Tüm `online` pariteler** | Ücretsiz, USD spot pariteler (~1.200 mum sayfalama), API key yok |
+| **Çapraz Otomatik Fallback** | Otomatik | `BTC`, `ETH`, `SOL`, `ADA`, `AVAX`, `LINK` | Binance ↔ Coinbase arası otomatik yedekleme |
+| **CSV İçe Aktar / Demo** | Yerel | İstediğiniz sembol | Offline CSV yükleme ve deterministik demo modu |
 
-> **`XAUUSD` Notu:** Altın (`XAUUSD`), ücretsiz ve token gerektirmeyen 7/24 canlı fiyat için Binance üzerindeki 1:1 fiziksel altın destekli **`PAXGUSDT`** paritesini kullanır. İsterseniz kendi aracı kurum CSV verinizi de yükleyebilirsiniz.
+### Hazır Emtia & TL Pariteleri
+| Sembol | Formül / Kaynak | Açıklama |
+|---|---|---|
+| `XAUUSD` | Binance `PAXGUSDT` | 1:1 fiziksel altın destekli canlı proxy (7/24) |
+| **`XAUTRYG`** | `PAXGTRY ÷ 31.1034768` | **Canlı Gram Altın / TL** (ons → gram kesin dönüşüm) |
+| **`USDTRY`** | Binance `USDTTRY` | Canlı Dolar / TL proxy (7/24) |
+| `BTCTRY` / `ETHTRY` | Binance Public | Canlı BTC ve ETH TL pariteleri |
 
 ---
 
-## Kurulum ve Çalıştırma
+## Kurulum ve Komutlar
 
 ```bash
-git clone https://github.com/KULLANICI_ADINIZ/chartapp.git
+git clone https://github.com/onursercanyilmaz/chartapp.git
 cd chartapp
 npm install
 npm run dev
 ```
 
-### Komutlar
-
 ```bash
-npm run dev         # Geliştirme sunucusunu başlatır
-npm run build       # TypeScript kontrolü ve üretim derlemesi
-npm test            # Tüm Vitest testlerini çalıştırır (40 test)
+npm run dev         # Geliştirme sunucusu (http://localhost:5173)
+npm run build       # TypeScript kontrolü ve kod bölünmüş üretim derlemesi
+npm test            # Tüm Vitest testleri (9 dosya, 65 test)
 npm run test:watch  # Testleri izleme modunda çalıştırır
 ```
 
@@ -98,12 +102,12 @@ npm run test:watch  # Testleri izleme modunda çalıştırır
 
 ## Test ve Katkı
 
-7 test dosyasında toplam **40 otomatik test** bulunur (indikatörler, çizim geometrisi, `localStorage` & Zod şeması, CSV/piyasa yardımcıları, store/undo/redo/import, TR/EN çeviri eşleşmesi ve UI bileşen testleri).
+9 test dosyasında toplam **65 otomatik test** (indikatör matematiği, OLS regresyon, Bezier Arc, Fib oranları, R:R, ons→gram dönüşümü, `localStorage` & Zod `round-trip`, canlı sembol birleştirme, CSV ayrıştırma, mum geri sayım sayacı, store/alert/undo/redo, TR/EN çeviri eşleşmesi ve UI testleri) bulunur.
 
-Yeni test case ekleme kuralları ve gereksinimler için **[CONTRIBUTING.md](CONTRIBUTING.md)** dosyasına göz atın.
+Detaylar için **[CONTRIBUTING.md](CONTRIBUTING.md)** dosyasına göz atın.
 
 ---
 
 ## Lisans
 
-**[MIT Lisansı](LICENSE)** ile açık kaynak olarak yayınlanmıştır.
+**[MIT Lisansı](LICENSE)** ile yayınlanmıştır.

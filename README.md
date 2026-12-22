@@ -4,15 +4,16 @@
 
 **Open-source, local-first TradingView-style charting & technical analysis workstation.**
 
-No backend. No accounts. No API keys. Your drawings, watchlists, indicators, and notes stay in your browser (`localStorage`) with one-click **JSON Export / Import**.
+No backend. No accounts. No API keys. Your drawings, watchlists, indicators, price alerts, and notes stay in your browser (`localStorage`) with one-click **JSON Export / Import**.
 
 [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Contributing & Testing**](CONTRIBUTING.md)
 
+[![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff.svg)
-![Tests](https://img.shields.io/badge/Tests-62%20passed-26a69a.svg)
+![Tests](https://img.shields.io/badge/Tests-65%20passed-26a69a.svg)
 ![Zero API Keys](https://img.shields.io/badge/API%20Keys-None%20Required-26a69a.svg)
 
 </div>
@@ -23,38 +24,44 @@ No backend. No accounts. No API keys. Your drawings, watchlists, indicators, and
 
 Most charting platforms lock your technical analysis drawings behind paywalls, subscriptions, or cloud accounts. **ChartApp** is built to be:
 
-- **Free & Token-Free:** Streams live candles directly from **Binance** and **Coinbase** public APIs (plus **CSV upload** & offline **Demo** fallback).
-- **Local-First & Private:** Every drawing, watchlist item, indicator, and note is saved automatically to `localStorage` and can be backed up or moved across devices as validated JSON.
-- **TradingView-Inspired UX:** Familiar dark/light interface, grouped left drawing toolbar, floating style bar, collapsible right panel, keyboard shortcuts, and full **English / Turkish (`EN / TR`)** bilingual support.
-- **Logical-Coordinate Drawings:** All technical analysis tools are stored as `{ time, price }` anchors—never pixels—so your trendlines, Fibs, and channels stay pinned to the exact candle and price across zooms, resizes, and timeframe switches.
+- **Free & Token-Free:** Streams live candles directly from **Binance** and **Coinbase** public APIs — dynamically searching **2,000+ live trading pairs** (including `XAUUSD`, `XAUTRYG` Gram Gold, `USDTRY`, crypto & forex), plus **CSV upload** & offline **Demo** fallback.
+- **Local-First & Private:** Every drawing, watchlist item, indicator, alert, and note is saved automatically to `localStorage` and can be backed up or moved across devices as Zod-validated JSON.
+- **TradingView-Inspired UX:** Familiar dark/light interface, grouped left drawing toolbar with quick-access buttons, floating style bar, right-click context menu, Bar Replay backtest mode, collapsible right panel, and full **English / Turkish (`EN / TR`)** bilingual support.
+- **60 FPS Logical-Coordinate Drawings:** All technical analysis tools are stored as `{ time, price }` anchors—never pixels—with binary-search inter-candle interpolation and `requestAnimationFrame` sync so trendlines, Fibs, arcs, and channels stay locked to the exact candle and price across zooms, resizes, Y-axis drags, and timeframe switches.
 
 ---
 
 ## Features
 
-### Charting Engine
+### Charting Engine & Backtesting
 - Built on TradingView's open-source **[`lightweight-charts`](https://github.com/tradingview/lightweight-charts) v5** (Apache 2.0)
 - **7 Chart Types:** Candlestick *(default)*, Hollow Candles, Heikin Ashi, Bars, Line, Area, Baseline
 - **9 Timeframes:** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1D`, `1W`, `1M`
-- Live OHLC hover legend, volume histogram, `log` / `auto` price scales, date range presets (`1D`, `5D`, `1M`, `3M`, `6M`, `1Y`, `ALL`), and PNG screenshot export
+- **Multi-Year History Pagination:** Automatically paginates **Binance** (up to **2,000 candles** / ~5.5 years on `1D`) and **Coinbase** (up to **~1,200 candles** / ~3.3 years on `1D`)
+- **Bar Replay Mode:** Step forward/backward candle-by-candle with Play/Pause and `1x / 2x / 5x` speed control
+- Live OHLC hover legend, **live candle close countdown timer**, volume histogram, `log` / `auto` price scales, date range presets (`1D`–`ALL`), **right-click context menu**, and PNG screenshot export
 
 ### Technical Analysis Drawing Suite
 Every drawing is persisted **per symbol** (e.g., `XAUUSD` drawings remain isolated from `BTCUSD`):
-- **Trend & Lines:** Trend Line, Ray, Info Line, Extended Line, Horizontal Line, Horizontal Ray, Vertical Line, Cross Line, Parallel Channel
-- **Fibonacci:** Fib Retracement, Fib Extension
-- **Shapes & Freehand:** Rectangle, Ellipse/Circle, Triangle, Brush, Highlighter
+- **Trend & Lines:** Trend Line, Ray, Info Line, Extended Line, **Trend Angle (`°`)**, Horizontal Line, Horizontal Ray, Vertical Line, Cross Line, Parallel Channel, **OLS Regression Trend Channel (`±2σ`)**
+- **Fibonacci:** Fib Retracement, Fib Extension, **Fib Channel**
+- **Shapes & Freehand:** Rectangle, Ellipse/Circle, Triangle, **3-Point Arc (Cup & Handle Bezier curve)**, Brush, Highlighter
 - **Annotations:** Text, Callout, Price Label
-- **Positions & Measurements:** Long Position (R:R box), Short Position (R:R box), Price Range, Date Range, Date & Price Range, Ruler
-- **Controls:** Weak/Strong **Magnet Mode** (snaps to candle OHLC), Stay in Drawing Mode, Lock All, Hide All, Eraser, Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), and Floating Style Toolbar (color, width, solid/dashed/dotted, timeframe visibility)
+- **Positions & Measurements:** **Long / Short Position** (independent `Entry / TP / SL` anchors & live `R:R` ratio), Price Range, Date Range, Date & Price Range, Ruler
+- **Controls:** Quick-access toolbar buttons (`Regression Trend`, `Parallel Channel`, `Horizontal Line`, `Price Range`, `Date Range`, `Ruler`), Weak/Strong **Magnet Mode** (OHLC snap), Stay in Drawing Mode, Lock/Hide All, Eraser, Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Floating Style Toolbar, and drag-to-move/resize anchor handles in cursor mode
 
-### Right Panel
-- **Watchlist (Favorites):** Live price & 24h change %, add/remove symbols, reorder up/down, color flags, and drawing count badges
+### Technical Indicators & Inline Legend
+- **One-Click Multi-EMA Ribbon:** Adds `EMA 20`, `EMA 50`, `EMA 100`, and `EMA 200` as color-coded lines
+- **Custom Period & Color Adder:** Add unlimited `EMA`, `SMA`, or `RSI` instances (`2–500` period)
+- **Overlays:** `SMA`, `EMA`, **Bollinger Bands (`BB`)**, **VWAP** (UTC daily reset), **Ichimoku Cloud** (`9, 26, 52, 26`), Volume
+- **Synced Sub-Panes:** `RSI` (Wilder), **Stochastic RSI (`14, 14, 3, 3`)**, `MACD (12, 26, 9)`, **ATR (`14`)** — all time-axis synced with the main chart
+- **TradingView-Style Stacked Legend:** Active indicators (`Vol` included) appear semi-transparent at the top-left of the chart with inline **Hide/Show** and **Remove** buttons on hover
+
+### Right Panel & Local Alerts
+- **Watchlist (Favorites):** Live price & 24h change %, **drag-and-drop reordering**, add/remove symbols, color flags, and drawing count badges
 - **Object Tree:** Manage every drawing on the active symbol (select, lock, hide/show, delete)
 - **Symbol Notes:** Auto-saved per-symbol trade journal & analysis notes included in JSON backups
-
-### Technical Indicators
-- **Overlays:** SMA, EMA, Bollinger Bands, Volume
-- **Sub-panes:** RSI (Wilder's smoothing), MACD (line, signal, histogram)
+- **Local Price Alerts:** Right-click any price level to set an `above / below` alert triggered automatically on live ticks
 
 ### Backup & Portability (`localStorage` + JSON)
 - Schema-validated with **Zod** (`schemaVersion: 1`)
@@ -66,14 +73,21 @@ Every drawing is persisted **per symbol** (e.g., `XAUUSD` drawings remain isolat
 
 ## Free Market Data APIs (Zero Keys Required)
 
-| Provider | Protocol | Example Symbols | Notes |
+| Provider | Protocol | Live Coverage | Notes |
 |---|---|---|---|
-| **Binance Public API** | REST + WebSocket | `PAXGUSDT` (`XAUUSD` proxy), `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `BTCUSDT` | Free, 24/7 live candles, no API key |
-| **Coinbase Exchange Public API** | REST + WebSocket | `BTC-USD`, `ETH-USD`, `AVAX-USD`, `SOL-USD` | Free, direct USD spot pairs, no API key |
+| **Binance Public API** | REST + WebSocket | **All active `TRADING` pairs** (`exchangeInfo`) | Free, 24/7 live candles (up to 2,000 bars), no API key |
+| **Coinbase Exchange Public API** | REST + WebSocket | **All `online` pairs** (`products`) | Free, direct USD spot pairs (~1,200 bars via pagination), no API key |
+| **Cross-Provider Fallback** | Automatic | `BTC`, `ETH`, `SOL`, `ADA`, `AVAX`, `LINK` | Automatically falls back between Binance ↔ Coinbase on error |
 | **CSV Import** | Local File | Any custom ticker | Upload any OHLCV CSV (`time, open, high, low, close, volume`) |
 | **Demo Generator** | Built-in | Any symbol | Deterministic offline fallback when APIs are unreachable |
 
-> **Note on `XAUUSD`:** Gold (`XAUUSD`) uses **`PAXGUSDT`** (Pax Gold — 1:1 physical gold-backed token on Binance) as a free, 24/7, no-token live proxy. You can also import your own broker CSV data for historical spot gold.
+### Built-In Commodity & TRY Aliases
+| Symbol | Formula / Source | Description |
+|---|---|---|
+| `XAUUSD` | Binance `PAXGUSDT` | 1:1 physical gold-backed live proxy (24/7) |
+| **`XAUTRYG`** | `PAXGTRY ÷ 31.1034768` | **Live Gram Gold in TRY** (exact troy ounce → gram conversion) |
+| **`USDTRY`** | Binance `USDTTRY` | Live USD / TRY proxy (24/7) |
+| `BTCTRY` / `ETHTRY` | Binance Public | Live BTC & ETH in TRY |
 
 ---
 
@@ -81,13 +95,14 @@ Every drawing is persisted **per symbol** (e.g., `XAUUSD` drawings remain isolat
 
 ```mermaid
 flowchart LR
-    UI["TradingView UI (React 19)"] --> Store["Zustand Store + Undo/Redo"]
+    UI["TradingView UI (React 19)"] --> Store["Zustand Store + Undo/Redo + Alerts"]
     Store --> Storage["localStorage + Zod JSON Export/Import"]
-    UI --> Chart["lightweight-charts v5"]
-    UI --> Draw["Canvas Drawing Engine (time/price anchors)"]
-    UI --> Market["MarketDataProvider"]
-    Market --> Binance["Binance Public REST/WS"]
-    Market --> Coinbase["Coinbase Public REST/WS"]
+    UI --> Chart["lightweight-charts v5 + Synced Sub-Panes"]
+    UI --> Draw["60fps Canvas Drawing Engine (time/price anchors)"]
+    UI --> Search["Live Symbol Directory (2,000+ Pairs)"]
+    UI --> Market["MarketDataProvider + Cross-Fallback"]
+    Market --> Binance["Binance Public REST/WS (2,000 bars)"]
+    Market --> Coinbase["Coinbase Public REST/WS (1,200 bars)"]
     Market --> Local["CSV Upload / Demo Fallback"]
 ```
 
@@ -95,14 +110,8 @@ flowchart LR
 
 ## Quick Start
 
-### Prerequisites
-- Node.js `>= 20`
-- npm `>= 10`
-
-### Install & Run
-
 ```bash
-git clone https://github.com/YOUR_USERNAME/chartapp.git
+git clone https://github.com/onursercanyilmaz/chartapp.git
 cd chartapp
 npm install
 npm run dev
@@ -114,9 +123,9 @@ Open `http://localhost:5173` in your browser.
 
 ```bash
 npm run dev         # Start development server
-npm run build       # Type-check and build production bundle
+npm run build       # Type-check and build code-split production bundle
 npm run preview     # Preview production build locally
-npm test            # Run Vitest suite (40 tests)
+npm test            # Run Vitest suite (65 tests across 9 files)
 npm run test:watch  # Run tests in watch mode
 ```
 
@@ -129,23 +138,30 @@ npm run test:watch  # Run tests in watch mode
 | `Ctrl + Z` | Undo last drawing change (per symbol) |
 | `Ctrl + Y` / `Ctrl + Shift + Z` | Redo drawing change |
 | `Delete` / `Backspace` | Delete selected drawing |
-| `Escape` | Cancel active drawing / return to cursor |
+| `Escape` | Cancel active drawing / close menu / return to cursor |
 
 ---
 
 ## Roadmap
 
-- [ ] Drag-to-move & resize handles on already-selected drawings directly in cursor mode
-- [ ] Additional indicators (VWAP, Stochastic RSI, ATR, Ichimoku Cloud)
-- [ ] Multi-chart split layout (2x1, 2x2)
+- [x] Drag-to-move & anchor handle resizing directly in cursor mode
+- [x] Multi-EMA ribbon, Ichimoku Cloud, Stoch RSI, VWAP, ATR & synced sub-panes
+- [x] TradingView-style stacked indicator legend with inline hide/remove
+- [x] OLS Regression Trend (`±2σ`), Trend Angle, 3-point Arc (Cup), Fib Channel & independent SL/TP `R:R`
+- [x] Bar Replay backtest mode, right-click context menu & local price alerts
+- [x] Dynamic search across all live Binance & Coinbase pairs + `USDTRY` & `XAUTRYG` (Gram Gold)
+- [x] Multi-year historical candle pagination & Vite `manualChunks` code splitting
+- [x] GitHub Actions CI workflow (`npm test` + `npm run build`)
+- [ ] Optional user-provided **Twelve Data API key** for direct spot FX `XAU/USD`
+- [ ] Multi-chart split layout (`2x1`, `2x2`)
 - [ ] Desktop packaging via **Tauri**
-- [ ] GitHub Actions CI workflow (`npm test` + `npm run build`)
+- [ ] Playwright E2E tests for canvas drawing interactions
 
 ---
 
 ## Testing & Contributing
 
-All 7 test suites (**40 tests**) cover indicators, drawing geometry, `localStorage` & Zod schema validation, CSV/market utilities, store persistence/undo/redo/import-merge-replace, i18n key parity, and UI integration.
+All **9 test suites (65 tests)** cover mathematical accuracy of indicators and drawing tools (OLS regression, Bezier arc midpoint, Fib ratios, `R:R`, troy-ounce → gram conversion), `localStorage` & Zod schema round-trips, live symbol directory merging, CSV parsing, candle countdown, store undo/redo/alerts/import-merge-replace, i18n key parity, and UI integration.
 
 See **[CONTRIBUTING.md](CONTRIBUTING.md)** for full instructions on adding new test cases and submitting pull requests.
 
