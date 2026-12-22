@@ -15,13 +15,22 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     order: 0,
   },
   {
+    symbol: 'USDTRY',
+    provider: 'binance',
+    providerSymbol: 'USDTTRY',
+    displayName: 'USD / TRY (USDTTRY)',
+    category: 'forex',
+    flag: 'red',
+    order: 1,
+  },
+  {
     symbol: 'BTCUSD',
     provider: 'coinbase',
     providerSymbol: 'BTC-USD',
     displayName: 'Bitcoin / USD',
     category: 'crypto',
     flag: 'orange',
-    order: 1,
+    order: 2,
   },
   {
     symbol: 'ETHUSD',
@@ -30,7 +39,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'Ethereum / USD',
     category: 'crypto',
     flag: 'blue',
-    order: 2,
+    order: 3,
   },
   {
     symbol: 'SOLUSDT',
@@ -39,7 +48,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'Solana / USDT',
     category: 'crypto',
     flag: 'none',
-    order: 3,
+    order: 4,
   },
   {
     symbol: 'BTCUSDT',
@@ -48,7 +57,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'Bitcoin / USDT',
     category: 'crypto',
     flag: 'none',
-    order: 4,
+    order: 5,
   },
   {
     symbol: 'BNBUSDT',
@@ -57,7 +66,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'BNB / USDT',
     category: 'crypto',
     flag: 'none',
-    order: 5,
+    order: 6,
   },
   {
     symbol: 'XRPUSDT',
@@ -66,7 +75,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'Ripple / USDT',
     category: 'crypto',
     flag: 'none',
-    order: 6,
+    order: 7,
   },
   {
     symbol: 'AVAX-USD',
@@ -75,7 +84,7 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     displayName: 'Avalanche / USD',
     category: 'crypto',
     flag: 'none',
-    order: 7,
+    order: 8,
   },
 ];
 
@@ -143,6 +152,33 @@ export const SYMBOL_CATALOG: WatchlistItem[] = [
     category: 'forex',
     flag: 'none',
     order: 16,
+  },
+  {
+    symbol: 'XAUTRY',
+    provider: 'binance',
+    providerSymbol: 'PAXGTRY',
+    displayName: 'Gold / TRY (PAXGTRY)',
+    category: 'gold',
+    flag: 'gold',
+    order: 17,
+  },
+  {
+    symbol: 'BTCTRY',
+    provider: 'binance',
+    providerSymbol: 'BTCTRY',
+    displayName: 'Bitcoin / TRY',
+    category: 'crypto',
+    flag: 'none',
+    order: 18,
+  },
+  {
+    symbol: 'ETHTRY',
+    provider: 'binance',
+    providerSymbol: 'ETHTRY',
+    displayName: 'Ethereum / TRY',
+    category: 'crypto',
+    flag: 'none',
+    order: 19,
   },
 ];
 
