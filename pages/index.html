@@ -581,6 +581,7 @@
         </div>
         <div class="grid">
           <a
+            id="dlWinLink"
             class="card"
             href="https://github.com/onursercanyilmaz/chartapp/releases/latest"
             target="_blank"
@@ -589,8 +590,10 @@
             <div class="icon-badge">WIN</div>
             <h3>Windows</h3>
             <p data-i18n="dlWin">Installer (.msi / .exe) · Windows 10 & 11 (x64)</p>
+            <p id="dlWinMeta" style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#4dd0c4;"></p>
           </a>
           <a
+            id="dlMacLink"
             class="card"
             href="https://github.com/onursercanyilmaz/chartapp/releases/latest"
             target="_blank"
@@ -599,8 +602,10 @@
             <div class="icon-badge">MAC</div>
             <h3>macOS</h3>
             <p data-i18n="dlMac">Disk Image (.dmg) · Apple Silicon & Intel</p>
+            <p id="dlMacMeta" style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#4dd0c4;"></p>
           </a>
           <a
+            id="dlLinuxLink"
             class="card"
             href="https://github.com/onursercanyilmaz/chartapp/releases/latest"
             target="_blank"
@@ -609,6 +614,7 @@
             <div class="icon-badge">LNX</div>
             <h3>Linux</h3>
             <p data-i18n="dlLinux">AppImage & Debian Package (.deb)</p>
+            <p id="dlLinuxMeta" style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#4dd0c4;"></p>
           </a>
         </div>
       </section>
@@ -754,6 +760,43 @@ npm run dev</pre>
         lang = lang === 'en' ? 'tr' : 'en';
         applyLang();
       });
+
+      // Automatically resolve direct download URLs from the latest GitHub Release
+      (async () => {
+        try {
+          const res = await fetch('https://api.github.com/repos/onursercanyilmaz/chartapp/releases/latest');
+          if (!res.ok) return;
+          const rel = await res.json();
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          const ver = rel.tag_name || '';
+          const fmtMB = (bytes) => (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+
+          const win = assets.find((a) => a.name.endsWith('-setup.exe')) || assets.find((a) => a.name.endsWith('.msi'));
+          const mac = assets.find((a) => a.name.endsWith('.dmg'));
+          const lnx = assets.find((a) => a.name.endsWith('.deb')) || assets.find((a) => a.name.endsWith('.AppImage'));
+
+          if (win) {
+            const el = document.getElementById('dlWinLink');
+            el.href = win.browser_download_url;
+            el.removeAttribute('target');
+            document.getElementById('dlWinMeta').textContent = `${ver} · ${win.name} · ${fmtMB(win.size)}`;
+          }
+          if (mac) {
+            const el = document.getElementById('dlMacLink');
+            el.href = mac.browser_download_url;
+            el.removeAttribute('target');
+            document.getElementById('dlMacMeta').textContent = `${ver} · ${mac.name} · ${fmtMB(mac.size)}`;
+          }
+          if (lnx) {
+            const el = document.getElementById('dlLinuxLink');
+            el.href = lnx.browser_download_url;
+            el.removeAttribute('target');
+            document.getElementById('dlLinuxMeta').textContent = `${ver} · ${lnx.name} · ${fmtMB(lnx.size)}`;
+          }
+        } catch {
+          // Graceful fallback to /releases/latest page
+        }
+      })();
     </script>
   </body>
 </html>
