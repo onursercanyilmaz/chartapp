@@ -34,3 +34,7 @@ Thumbs.db
 
 # Test / coverage artifacts
 coverage/
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/gen/
