@@ -41,7 +41,7 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
   return (
     <div
       data-ui-overlay="true"
-      className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl select-none"
+      className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 max-w-[calc(100vw-64px)] overflow-x-auto rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl select-none"
     >
       {/* Tool name badge */}
       <span className="text-[11px] font-medium text-[var(--tv-text-muted)] pr-1.5 mr-0.5 border-r border-[var(--tv-border)] hidden sm:inline">

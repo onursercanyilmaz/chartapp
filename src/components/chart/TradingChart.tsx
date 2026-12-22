@@ -59,7 +59,7 @@ import {
 import { renderDrawing, renderRulerOverlay } from '../../features/drawings/renderer';
 import { getTimeframeSeconds } from '../../features/market/providers/coinbase';
 import { FloatingToolbar } from './FloatingToolbar';
-import { Eye, EyeOff, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Trash2, X } from 'lucide-react';
 import { ChartContextMenu } from './ChartContextMenu';
 import type { RangePreset } from '../layout/BottomBar';
 
@@ -1023,9 +1023,17 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       }
     };
 
-    const handleCanvasMouseDown = (e: ReactMouseEvent<HTMLCanvasElement>) => {
-      if (e.button !== 0) return;
-      const anchor = getAnchorFromMouse(e);
+    const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
+      const isTouch = e.pointerType === 'touch';
+      const anchor = getAnchorFromMouse(e as unknown as ReactMouseEvent<HTMLCanvasElement>);
       if (!anchor) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -1053,7 +1061,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
               return x !== null && y !== null ? { x, y } : null;
             })
             .filter((p): p is Point => p !== null);
-          if (hitTestDrawing(drw, mouse, pts, rect.width, rect.height).hit) {
+          if (hitTestDrawing(drw, mouse, pts, rect.width, rect.height, isTouch).hit) {
             deleteDrawing(item.symbol, drw.id);
             return;
           }
@@ -1091,7 +1099,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
               return x !== null && y !== null ? { x, y } : null;
             })
             .filter((p): p is Point => p !== null);
-          const hit = hitTestDrawing(drw, mouse, pts, rect.width, rect.height);
+          const hit = hitTestDrawing(drw, mouse, pts, rect.width, rect.height, isTouch);
           if (hit.hit) {
             setSelectedDrawingId(drw.id);
             if (!drw.locked) {
@@ -1110,8 +1118,8 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       setSelectedDrawingId(null);
     };
 
-    const handleCanvasMouseMove = (e: ReactMouseEvent<HTMLCanvasElement>) => {
-      const anchor = getAnchorFromMouse(e);
+    const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const anchor = getAnchorFromMouse(e as unknown as ReactMouseEvent<HTMLCanvasElement>);
       if (!anchor) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -1165,7 +1173,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       }
     };
 
-    const handleCanvasMouseUp = () => {
+    const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore
+      }
       if (dragRef.current?.mode === 'brush' && dragRef.current.brushAnchors) {
         const pts = dragRef.current.brushAnchors;
         if (pts.length > 1) {
@@ -1247,7 +1262,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
               return x !== null && y !== null ? { x, y } : null;
             })
             .filter((p): p is Point => p !== null);
-          const hit = hitTestDrawing(drw, mouse, pts, rect.width, rect.height);
+          const hit = hitTestDrawing(
+            drw,
+            mouse,
+            pts,
+            rect.width,
+            rect.height,
+            e.pointerType === 'touch'
+          );
           if (hit.hit) {
             state.setSelectedDrawingId(drw.id);
             if (drw.locked) return;
@@ -1501,15 +1523,34 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
             })}
           </div>
 
-          {/* Drawing tool hint banner */}
-          {isDrawingTool(activeTool) && (
-            <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[var(--tv-panel)]/95 border border-[var(--tv-border)] text-[11px] text-[var(--tv-text)] shadow-lg">
-              {t.tools[activeTool]} ·{' '}
-              {activeTool === 'brush' || activeTool === 'highlighter'
-                ? t.drawingHintDrag
-                : pendingAnchors.length === 0
-                  ? t.drawingHintClickFirst
-                  : t.drawingHintClickNext}
+          {/* Drawing tool hint banner (with mobile-friendly tap-to-cancel X) */}
+          {(isDrawingTool(activeTool) || activeTool === 'ruler' || activeTool === 'eraser') && (
+            <div
+              data-ui-overlay="true"
+              className="pointer-events-auto absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--tv-panel)]/95 border border-[#2962ff]/50 text-[11px] text-[var(--tv-text)] shadow-lg whitespace-nowrap max-w-[calc(100vw-68px)] overflow-hidden"
+            >
+              <span className="truncate">
+                <strong>{t.tools[activeTool]}</strong> ·{' '}
+                {activeTool === 'brush' || activeTool === 'highlighter'
+                  ? t.drawingHintDrag
+                  : pendingAnchors.length === 0
+                    ? t.drawingHintClickFirst
+                    : t.drawingHintClickNext}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingAnchors([]);
+                  setPreviewAnchor(null);
+                  setRulerStart(null);
+                  setRulerEnd(null);
+                  setActiveTool('cursor');
+                }}
+                className="shrink-0 w-5 h-5 rounded-full bg-[var(--tv-panel-hover)] hover:bg-[#ef5350]/20 hover:text-[#ef5350] flex items-center justify-center cursor-pointer"
+                title={t.cancel}
+              >
+                <X className="w-3 h-3" />
+              </button>
             </div>
           )}
 
@@ -1518,16 +1559,17 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
             <FloatingToolbar drawing={selectedDrawing} symbol={item.symbol} />
           )}
 
-          {/* Synchronized Drawing Canvas Overlay */}
+          {/* Synchronized Drawing Canvas Overlay (touch-none & PointerEvents for smooth mobile drawing) */}
           <canvas
             ref={canvasRef}
-            onMouseDown={handleCanvasMouseDown}
-            onMouseMove={handleCanvasMouseMove}
-            onMouseUp={handleCanvasMouseUp}
-            onMouseLeave={handleCanvasMouseUp}
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
+            style={canvasInteractive ? { touchAction: 'none' } : undefined}
             className={`absolute inset-0 z-10 w-full h-full ${
               canvasInteractive
-                ? 'pointer-events-auto cursor-crosshair'
+                ? 'pointer-events-auto cursor-crosshair touch-none'
                 : 'pointer-events-none'
             }`}
           />

@@ -141,4 +141,14 @@ describe('Drawing Geometry', () => {
     // Fewer than 2 candles returns null
     expect(computeLinearRegression(candles, 1000, 1000)).toBeNull();
   });
+
+  it('expands hit tolerance for touchscreens (isTouch = true)', () => {
+    const line = makeDrawing('trend_line');
+    const pts = [{ x: 100, y: 100 }, { x: 200, y: 100 }];
+    // 14px away misses with mouse (7px tol), hits with touch (18px tol)
+    expect(hitTestDrawing(line, { x: 150, y: 114 }, pts, 800, 600, false).hit).toBe(false);
+    expect(hitTestDrawing(line, { x: 150, y: 114 }, pts, 800, 600, true).hit).toBe(true);
+    // 16px from handle misses with mouse (8px tol), hits handle with touch (22px tol)
+    expect(hitTestDrawing(line, { x: 116, y: 100 }, pts, 800, 600, true).handleIndex).toBe(0);
+  });
 });

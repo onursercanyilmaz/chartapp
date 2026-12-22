@@ -134,7 +134,7 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
   return (
     <aside
       ref={barRef}
-      className="w-[46px] shrink-0 flex flex-col items-center py-1.5 gap-0.5 bg-[var(--tv-panel)] border-r border-[var(--tv-border)] select-none z-20"
+      className="w-[46px] shrink-0 flex flex-col items-center py-1.5 gap-0.5 bg-[var(--tv-panel)] border-r border-[var(--tv-border)] select-none z-20 overflow-y-auto overflow-x-visible"
     >
       {/* Drawing tool groups */}
       {TOOL_GROUPS.map((group) => {

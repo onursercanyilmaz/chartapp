@@ -66,10 +66,11 @@ export function hitTestDrawing(
   mouse: Point,
   points: Point[],
   width: number,
-  height: number
+  height: number,
+  isTouch = false
 ): { hit: boolean; handleIndex: number } {
-  const HANDLE_RADIUS = 8;
-  const LINE_TOL = 7;
+  const HANDLE_RADIUS = isTouch ? 22 : 8;
+  const LINE_TOL = isTouch ? 18 : 7;
 
   // Check anchor handles first (for non-freehand tools)
   if (drawing.tool !== 'brush' && drawing.tool !== 'highlighter') {
