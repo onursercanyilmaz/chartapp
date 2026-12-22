@@ -8,9 +8,10 @@
 
 No backend. No accounts. No API keys. Your drawings, watchlists, indicators, price alerts, and notes stay in your browser (`localStorage`) with one-click **JSON Export / Import**.
 
-[**Live Demo**](https://onursercanyilmaz.github.io/chartapp/) · [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Contributing & Testing**](CONTRIBUTING.md)
+[**Live Demo**](https://chartapp.weboneapps.com) · [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Contributing & Testing**](CONTRIBUTING.md)
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2962ff?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-chartapp.weboneapps.com-2962ff?style=flat)](https://chartapp.weboneapps.com)
+[![GitHub Pages](https://img.shields.io/badge/Mirror-GitHub%20Pages-1e222d?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
 [![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)

@@ -8,9 +8,10 @@
 
 Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, indikatörleriniz, fiyat alarmlarınız ve notlarınız tarayıcınızda (`localStorage`) saklanır ve tek tıkla **JSON olarak dışa/içe aktarılabilir**.
 
-[**Canlı Demo**](https://onursercanyilmaz.github.io/chartapp/) · [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Katkı & Test Rehberi**](CONTRIBUTING.md)
+[**Canlı Demo**](https://chartapp.weboneapps.com) · [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Katkı & Test Rehberi**](CONTRIBUTING.md)
 
-[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-GitHub%20Pages-2962ff?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
+[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-chartapp.weboneapps.com-2962ff?style=flat)](https://chartapp.weboneapps.com)
+[![GitHub Pages](https://img.shields.io/badge/Mirror-GitHub%20Pages-1e222d?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
 [![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)
