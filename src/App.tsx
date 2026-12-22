@@ -55,37 +55,7 @@ export function App() {
   const activeItem: WatchlistItem = useMemo(() => {
     const found = watchlist.find((w) => w.symbol === preferences.activeSymbol);
     if (found) return found;
-    // Bar Replay playback timer
-  useEffect(() => {
-    if (!replayActive || !replayPlaying) return;
-    const ms = Math.max(120, Math.round(700 / replaySpeed));
-    const timer = window.setInterval(() => {
-      setReplayIndex((idx) => {
-        if (idx >= candles.length) {
-          setReplayPlaying(false);
-          return idx;
-        }
-        return idx + 1;
-      });
-    }, ms);
-    return () => window.clearInterval(timer);
-  }, [replayActive, replayPlaying, replaySpeed, candles.length]);
-
-  const displayedCandles =
-    replayActive && replayIndex > 0 ? candles.slice(0, replayIndex) : candles;
-
-  const handleToggleReplay = () => {
-    if (replayActive) {
-      setReplayActive(false);
-      setReplayPlaying(false);
-    } else if (candles.length > 20) {
-      setReplayIndex(Math.max(20, Math.floor(candles.length * 0.65)));
-      setReplayPlaying(false);
-      setReplayActive(true);
-    }
-  };
-
-  return (
+    return (
       watchlist[0] ?? {
         symbol: 'XAUUSD',
         provider: 'binance',
@@ -154,37 +124,7 @@ export function App() {
 
     start();
 
-    // Bar Replay playback timer
-  useEffect(() => {
-    if (!replayActive || !replayPlaying) return;
-    const ms = Math.max(120, Math.round(700 / replaySpeed));
-    const timer = window.setInterval(() => {
-      setReplayIndex((idx) => {
-        if (idx >= candles.length) {
-          setReplayPlaying(false);
-          return idx;
-        }
-        return idx + 1;
-      });
-    }, ms);
-    return () => window.clearInterval(timer);
-  }, [replayActive, replayPlaying, replaySpeed, candles.length]);
-
-  const displayedCandles =
-    replayActive && replayIndex > 0 ? candles.slice(0, replayIndex) : candles;
-
-  const handleToggleReplay = () => {
-    if (replayActive) {
-      setReplayActive(false);
-      setReplayPlaying(false);
-    } else if (candles.length > 20) {
-      setReplayIndex(Math.max(20, Math.floor(candles.length * 0.65)));
-      setReplayPlaying(false);
-      setReplayActive(true);
-    }
-  };
-
-  return () => {
+    return () => {
       cancelled = true;
       unsubscribe();
     };
