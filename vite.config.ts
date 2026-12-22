@@ -10,12 +10,11 @@ export default defineConfig({
     host: true,
   },
   build: {
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks: {
           'lightweight-charts': ['lightweight-charts'],
-          'react-vendor': ['react', 'react-dom'],
-          'ui-vendor': ['lucide-react', 'zod', 'zustand'],
         },
       },
     },

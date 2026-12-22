@@ -128,21 +128,7 @@ export function App() {
 
     start();
 
-    const companionItems = useMemo(() => {
-    const others = watchlist
-      .slice()
-      .sort((a, b) => a.order - b.order)
-      .filter((w) => w.symbol !== activeItem.symbol);
-    if (layoutMode === '2x1') return others.slice(0, 1);
-    if (layoutMode === '2x2') return others.slice(0, 3);
-    return [];
-  }, [watchlist, activeItem.symbol, layoutMode]);
-
-  const handleCycleLayout = () => {
-    setLayoutMode((m) => (m === '1x1' ? '2x1' : m === '2x1' ? '2x2' : '1x1'));
-  };
-
-  return () => {
+    return () => {
       cancelled = true;
       unsubscribe();
     };
