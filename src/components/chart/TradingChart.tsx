@@ -165,7 +165,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     const hasMACD = indicators.some((i) => i.type === 'MACD' && i.visible);
     const hasATR = indicators.some((i) => i.type === 'ATR' && i.visible);
 
-    // Coordinate conversion helpers (handles future space beyond last candle!)
+    // Coordinate conversion helpers (handles inter-candle interpolation & future space!)
     const timeToX = (time: number): number | null => {
       const chart = chartRef.current;
       if (!chart) return null;
@@ -174,10 +174,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       if (exact !== null) return exact;
 
       const list = candlesRef.current;
-      if (list.length < 2) return null;
-      const step = getTimeframeSeconds(preferences.activeTimeframe);
+      if (list.length === 0) return null;
+      if (list.length === 1) return ts.logicalToCoordinate(0 as any);
+
+      const tf = useWorkspaceStore.getState().preferences.activeTimeframe;
+      const step = getTimeframeSeconds(tf);
       const last = list[list.length - 1];
       const first = list[0];
+
       if (time > last.time) {
         const lastIdx = list.length - 1;
         const deltaBars = (time - last.time) / step;
@@ -187,7 +191,19 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
         const deltaBars = (time - first.time) / step;
         return ts.logicalToCoordinate(deltaBars as any);
       }
-      return null;
+
+      // Binary search for enclosing candles [lo, lo + 1] and linearly interpolate logical index
+      let lo = 0;
+      let hi = list.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (list[mid].time <= time) lo = mid;
+        else hi = mid;
+      }
+      const t0 = list[lo].time;
+      const t1 = list[hi].time;
+      const frac = t1 > t0 ? (time - t0) / (t1 - t0) : 0;
+      return ts.logicalToCoordinate((lo + frac) as any);
     };
 
     const xToTime = (x: number): number | null => {
@@ -201,10 +217,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       if (list.length === 0) return null;
       const logical = ts.coordinateToLogical(x);
       if (logical === null) return null;
-      const step = getTimeframeSeconds(preferences.activeTimeframe);
+      const tf = useWorkspaceStore.getState().preferences.activeTimeframe;
+      const step = getTimeframeSeconds(tf);
       const roundedIdx = Math.round(logical);
       if (roundedIdx >= 0 && roundedIdx < list.length) {
         return list[roundedIdx].time;
+      }
+      if (logical < 0) {
+        return Math.round(list[0].time + logical * step);
       }
       const last = list[list.length - 1];
       const diffBars = logical - (list.length - 1);
@@ -314,6 +334,18 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       if (rulerStart && rulerEnd) {
         renderRulerOverlay(rc, rulerStart, rulerEnd);
       }
+    };
+
+    // Always keep latest redrawOverlay accessible to chart/resize subscriptions (no stale closures!)
+    const redrawRef = useRef(redrawOverlay);
+    redrawRef.current = redrawOverlay;
+    const rafRef = useRef<number | null>(null);
+    const scheduleRedraw = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        redrawRef.current();
+      });
     };
 
     // Imperative handles for toolbar / bottom bar
@@ -426,7 +458,9 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       };
 
       chart.subscribeCrosshairMove(handleCrosshair);
-      chart.timeScale().subscribeVisibleLogicalRangeChange(() => redrawOverlay());
+      chart.timeScale().subscribeVisibleLogicalRangeChange(() => scheduleRedraw());
+      chart.timeScale().subscribeVisibleTimeRangeChange(() => scheduleRedraw());
+      chart.timeScale().subscribeSizeChange(() => scheduleRedraw());
 
       // Allow selecting drawings with a simple click even in cursor mode
       const handleChartClick = (param: any) => {
@@ -468,12 +502,20 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           width: container.clientWidth,
           height: container.clientHeight,
         });
-        redrawOverlay();
+        scheduleRedraw();
       });
       ro.observe(container);
 
+      // Keep drawings glued to exact price levels even when user drags the Y price axis
+      const onScaleInteract = () => scheduleRedraw();
+      container.addEventListener('pointermove', onScaleInteract);
+      container.addEventListener('wheel', onScaleInteract, { passive: true });
+
       return () => {
         ro.disconnect();
+        if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+        container.removeEventListener('pointermove', onScaleInteract);
+        container.removeEventListener('wheel', onScaleInteract);
         chart.unsubscribeCrosshairMove(handleCrosshair);
         chart.unsubscribeClick(handleChartClick);
         chart.remove();
