@@ -24,6 +24,15 @@ export const DEFAULT_WATCHLIST: WatchlistItem[] = [
     order: 1,
   },
   {
+    symbol: 'XAUTRYG',
+    provider: 'binance',
+    providerSymbol: 'PAXGTRY',
+    displayName: 'Gram Altın / TRY (PAXGTRY÷31.1)',
+    category: 'gold',
+    flag: 'gold',
+    order: 2,
+  },
+  {
     symbol: 'BTCUSD',
     provider: 'coinbase',
     providerSymbol: 'BTC-USD',

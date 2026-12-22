@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { parseCsvCandles } from './providers/csv';
 import { generateDemoCandles } from './providers/demo';
 import { getTimeframeSeconds } from './providers/coinbase';
-import { formatCandleCountdown, formatPrice, transformToHeikinAshi } from './marketService';
+import {
+  formatCandleCountdown,
+  formatPrice,
+  getSymbolPriceDivisor,
+  scaleCandle,
+  transformToHeikinAshi,
+  TROY_OUNCE_TO_GRAMS,
+} from './marketService';
 
 describe('Market Utilities & Providers', () => {
   it('parses valid comma-separated CSV candles with unix timestamps', () => {
@@ -75,5 +82,16 @@ describe('Market Utilities & Providers', () => {
     expect(formatCandleCountdown('4h', 3595)).toBe('03:00:05');
     // Exact boundary -> "00:00"
     expect(formatCandleCountdown('1m', 120)).toBe('00:00');
+  });
+
+  it('converts XAUTRYG Gram Gold accurately from troy ounce PAXGTRY', () => {
+    expect(getSymbolPriceDivisor('XAUTRYG')).toBe(TROY_OUNCE_TO_GRAMS);
+    expect(getSymbolPriceDivisor('XAUUSD')).toBe(1);
+    const gram = scaleCandle(
+      { time: 1, open: 184552, high: 185000, low: 184000, close: 184552, volume: 10 },
+      TROY_OUNCE_TO_GRAMS
+    );
+    expect(gram.close).toBeCloseTo(184552 / 31.1034768, 4);
+    expect(gram.volume).toBeCloseTo(10 * 31.1034768, 4);
   });
 });

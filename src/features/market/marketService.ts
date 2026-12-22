@@ -36,14 +36,35 @@ const COINBASE_TO_BINANCE: Record<string, string> = {
   'LINK-USD': 'LINKUSDT',
 };
 
+export const TROY_OUNCE_TO_GRAMS = 31.1034768;
+
+export function getSymbolPriceDivisor(symbol: string): number {
+  const s = symbol.toUpperCase();
+  if (s === 'XAUTRYG' || s === 'GRAMALTIN') return TROY_OUNCE_TO_GRAMS;
+  return 1;
+}
+
+export function scaleCandle(candle: Candle, divisor: number): Candle {
+  if (divisor === 1) return candle;
+  return {
+    time: candle.time,
+    open: candle.open / divisor,
+    high: candle.high / divisor,
+    low: candle.low / divisor,
+    close: candle.close / divisor,
+    volume: candle.volume * divisor,
+  };
+}
+
 export async function loadCandlesForItem(
   item: WatchlistItem,
   timeframe: Timeframe
 ): Promise<LoadCandlesResult> {
+  const divisor = getSymbolPriceDivisor(item.symbol);
   if (item.provider === 'csv') {
     const csv = getCsvCandlesForSymbol(item.symbol);
     if (csv && csv.length > 0) {
-      return { candles: csv, usedProvider: 'csv', isLive: false };
+      return { candles: csv.map((c) => scaleCandle(c, divisor)), usedProvider: 'csv', isLive: false };
     }
   }
 
@@ -51,7 +72,11 @@ export async function loadCandlesForItem(
     try {
       const candles = await fetchBinanceCandles(item.providerSymbol, timeframe, 1000, 2);
       if (candles.length > 0) {
-        return { candles, usedProvider: 'binance', isLive: true };
+        return {
+          candles: candles.map((c) => scaleCandle(c, divisor)),
+          usedProvider: 'binance',
+          isLive: true,
+        };
       }
     } catch {
       const alt = BINANCE_TO_COINBASE[item.providerSymbol.toUpperCase()];
@@ -105,27 +130,36 @@ export function subscribeLiveCandles(
   onCandle: (candle: Candle) => void,
   onError?: () => void
 ): () => void {
+  const divisor = getSymbolPriceDivisor(item.symbol);
+  const wrapped = (c: Candle) => onCandle(scaleCandle(c, divisor));
   if (usedProvider === 'binance') {
-    return subscribeBinanceKline(item.providerSymbol, timeframe, onCandle, onError);
+    return subscribeBinanceKline(item.providerSymbol, timeframe, wrapped, onError);
   }
   if (usedProvider === 'coinbase') {
-    return subscribeCoinbaseTicker(item.providerSymbol, timeframe, lastCandle, onCandle, onError);
+    return subscribeCoinbaseTicker(item.providerSymbol, timeframe, lastCandle, wrapped, onError);
   }
   return () => {};
 }
 
 export async function fetchQuoteForItem(item: WatchlistItem): Promise<LiveQuote | null> {
+  const divisor = getSymbolPriceDivisor(item.symbol);
   try {
-    if (item.provider === 'binance') {
-      return await fetchBinance24hQuote(item.providerSymbol);
-    }
-    if (item.provider === 'coinbase') {
-      return await fetchCoinbase24hQuote(item.providerSymbol);
-    }
+    const q =
+      item.provider === 'binance'
+        ? await fetchBinance24hQuote(item.providerSymbol)
+        : item.provider === 'coinbase'
+          ? await fetchCoinbase24hQuote(item.providerSymbol)
+          : null;
+    if (!q || divisor === 1) return q;
+    return {
+      ...q,
+      price: q.price / divisor,
+      high24h: q.high24h !== undefined ? q.high24h / divisor : undefined,
+      low24h: q.low24h !== undefined ? q.low24h / divisor : undefined,
+    };
   } catch {
     return null;
   }
-  return null;
 }
 
 export function formatPrice(price: number | undefined | null): string {
