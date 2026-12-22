@@ -1,13 +1,16 @@
 <div align="center">
 
+<img src="public/logo.svg" alt="ChartApp Logo" width="88" height="88" />
+
 # ChartApp
 
 **Açık kaynak, yerel öncelikli (local-first) TradingView benzeri grafik ve teknik analiz uygulaması.**
 
 Sunucu yok. Hesap yok. API anahtarı yok. Tüm çizimleriniz, favorileriniz, indikatörleriniz, fiyat alarmlarınız ve notlarınız tarayıcınızda (`localStorage`) saklanır ve tek tıkla **JSON olarak dışa/içe aktarılabilir**.
 
-[**English**](README.md) · [**Türkçe**](README.tr.md) · [**Katkı & Test Rehberi**](CONTRIBUTING.md)
+[**Canlı Demo**](https://onursercanyilmaz.github.io/chartapp/) · [**English**](README.md) · [**Türkçe**](README.tr.md) · [**Katkı & Test Rehberi**](CONTRIBUTING.md)
 
+[![Canlı Demo](https://img.shields.io/badge/Canl%C4%B1%20Demo-GitHub%20Pages-2962ff?style=flat&logo=github)](https://onursercanyilmaz.github.io/chartapp/)
 [![CI](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml/badge.svg)](https://github.com/onursercanyilmaz/chartapp/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61dafb.svg)

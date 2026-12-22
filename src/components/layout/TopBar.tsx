@@ -108,11 +108,13 @@ export function TopBar({
 
   return (
     <header className="h-[42px] shrink-0 flex items-center gap-1 px-2 bg-[var(--tv-panel)] border-b border-[var(--tv-border)] select-none z-30">
-      {/* Brand dot */}
+      {/* Brand logo */}
       <div className="flex items-center gap-1.5 pr-2 mr-1 border-r border-[var(--tv-border)]">
-        <div className="w-6 h-6 rounded bg-[#2962ff] flex items-center justify-center text-white font-bold text-xs tracking-tighter">
-          TV
-        </div>
+        <img
+          src="./logo.svg"
+          alt="ChartApp"
+          className="w-6 h-6 rounded shrink-0"
+        />
         <span className="hidden xl:inline text-[12px] font-semibold tracking-tight text-[var(--tv-text-strong)]">
           {t.appName}
         </span>
