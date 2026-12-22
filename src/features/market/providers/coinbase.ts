@@ -34,27 +34,45 @@ function aggregateCandles(candles: Candle[], bucketSeconds: number): Candle[] {
 
 export async function fetchCoinbaseCandles(
   productId: string,
-  timeframe: Timeframe
+  timeframe: Timeframe,
+  pages = 4
 ): Promise<Candle[]> {
   const gran =
     timeframe === '4h' ? 3600 : timeframe === '30m' ? 900 : GRANULARITY_MAP[timeframe];
-  const url = `${COINBASE_REST}/products/${encodeURIComponent(productId.toUpperCase())}/candles?granularity=${gran}`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Coinbase HTTP ${res.status}`);
+
+  // Coinbase returns max 300 candles per request — paginate backwards via start/end
+  const byTime = new Map<number, Candle>();
+  let endMs = Date.now();
+  const windowMs = gran * 300 * 1000;
+
+  for (let p = 0; p < pages; p++) {
+    const startMs = endMs - windowMs;
+    const startIso = new Date(startMs).toISOString();
+    const endIso = new Date(endMs).toISOString();
+    const url = `${COINBASE_REST}/products/${encodeURIComponent(productId.toUpperCase())}/candles?granularity=${gran}&start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (p === 0) throw new Error(`Coinbase HTTP ${res.status}`);
+      break;
+    }
+    // Format: [time, low, high, open, close, volume] descending
+    const rows: number[][] = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    for (const r of rows) {
+      byTime.set(r[0], {
+        time: r[0],
+        low: r[1],
+        high: r[2],
+        open: r[3],
+        close: r[4],
+        volume: r[5],
+      });
+    }
+    const oldestSec = Math.min(...rows.map((r) => r[0]));
+    endMs = (oldestSec - gran) * 1000;
   }
-  // Format: [time, low, high, open, close, volume] descending
-  const rows: number[][] = await res.json();
-  const parsed: Candle[] = rows
-    .map((r) => ({
-      time: r[0],
-      low: r[1],
-      high: r[2],
-      open: r[3],
-      close: r[4],
-      volume: r[5],
-    }))
-    .sort((a, b) => a.time - b.time);
+
+  const parsed: Candle[] = Array.from(byTime.values()).sort((a, b) => a.time - b.time);
 
   if (timeframe === '30m') return aggregateCandles(parsed, 1800);
   if (timeframe === '4h') return aggregateCandles(parsed, 14400);

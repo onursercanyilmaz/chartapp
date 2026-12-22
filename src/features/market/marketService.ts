@@ -49,7 +49,7 @@ export async function loadCandlesForItem(
 
   if (item.provider === 'binance') {
     try {
-      const candles = await fetchBinanceCandles(item.providerSymbol, timeframe, 500);
+      const candles = await fetchBinanceCandles(item.providerSymbol, timeframe, 1000, 2);
       if (candles.length > 0) {
         return { candles, usedProvider: 'binance', isLive: true };
       }
@@ -78,7 +78,7 @@ export async function loadCandlesForItem(
       const alt = COINBASE_TO_BINANCE[item.providerSymbol.toUpperCase()];
       if (alt) {
         try {
-          const candles = await fetchBinanceCandles(alt, timeframe, 500);
+          const candles = await fetchBinanceCandles(alt, timeframe, 1000, 2);
           if (candles.length > 0) {
             return { candles, usedProvider: 'binance', isLive: true };
           }
