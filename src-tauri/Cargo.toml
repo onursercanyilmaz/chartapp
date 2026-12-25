@@ -1,6 +1,6 @@
 [package]
 name = "chartapp"
-version = "1.0.2"
+version = "1.0.3"
 description = "Open-source, local-first TradingView alternative"
 authors = ["ChartApp Contributors"]
 license = "MIT"
