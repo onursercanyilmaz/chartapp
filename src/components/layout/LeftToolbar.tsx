@@ -94,6 +94,7 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
   } = useWorkspaceStore();
 
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 48 });
   const [groupLastTool, setGroupLastTool] = useState<Record<string, DrawingTool>>({
     cursors: 'cursor',
     trend: 'trend_line',
@@ -115,6 +116,19 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const toggleGroupMenu = (groupKey: string, el: Element) => {
+    if (openGroup === groupKey) {
+      setOpenGroup(null);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    setFlyoutPos({
+      left: rect.right + 4,
+      top: Math.max(8, Math.min(rect.top, window.innerHeight - 360)),
+    });
+    setOpenGroup(groupKey);
+  };
+
   const handleSelectTool = (groupKey: string, tool: DrawingTool) => {
     setGroupLastTool((prev) => ({ ...prev, [groupKey]: tool }));
     setActiveTool(tool);
@@ -134,7 +148,7 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
   return (
     <aside
       ref={barRef}
-      className="w-[46px] shrink-0 flex flex-col items-center py-1.5 gap-0.5 bg-[var(--tv-panel)] border-r border-[var(--tv-border)] select-none z-20 overflow-y-auto overflow-x-visible"
+      className="w-[46px] shrink-0 flex flex-col items-center py-1.5 gap-0.5 bg-[var(--tv-panel)] border-r border-[var(--tv-border)] select-none z-30 overflow-y-auto"
     >
       {/* Drawing tool groups */}
       {TOOL_GROUPS.map((group) => {
@@ -146,9 +160,9 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
           <div key={group.key} className="relative group/item w-full flex justify-center">
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
                 if (isGroupActive || openGroup === group.key) {
-                  setOpenGroup(openGroup === group.key ? null : group.key);
+                  toggleGroupMenu(group.key, e.currentTarget);
                 } else {
                   setActiveTool(currentTool);
                 }
@@ -163,14 +177,18 @@ export function LeftToolbar({ onZoomIn }: LeftToolbarProps) {
                 className="w-2.5 h-2.5 absolute right-0.5 bottom-0.5 opacity-60"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setOpenGroup(openGroup === group.key ? null : group.key);
+                  const btn = e.currentTarget.closest('button') ?? e.currentTarget;
+                  toggleGroupMenu(group.key, btn);
                 }}
               />
             </button>
 
-            {/* Flyout menu */}
+            {/* Fixed-position flyout menu so overflow-y-auto NEVER clips it */}
             {openGroup === group.key && (
-              <div className="absolute left-[46px] top-0 w-52 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-2xl py-1 z-50">
+              <div
+                style={{ left: flyoutPos.left, top: flyoutPos.top }}
+                className="fixed w-56 max-h-[80vh] overflow-y-auto rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-2xl py-1 z-50"
+              >
                 <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--tv-text-muted)]">
                   {t.toolGroups[group.key]}
                 </div>

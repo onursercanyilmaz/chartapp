@@ -292,10 +292,23 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
+      // Clip drawings strictly to the inner candlestick plot area
+      // so lines/rays/channels NEVER bleed over the right price scale or bottom time axis.
+      const chart = chartRef.current;
+      const rightScaleW = chart ? chart.priceScale('right').width() : 0;
+      const bottomScaleH = chart ? chart.timeScale().height() : 0;
+      const plotW = Math.max(0, width - rightScaleW);
+      const plotH = Math.max(0, height - bottomScaleH);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, plotW, plotH);
+      ctx.clip();
+
       const rc = {
         ctx,
-        width,
-        height,
+        width: plotW,
+        height: plotH,
         isDark,
         candles: candlesRef.current,
         toPoint: (anchor: DrawingAnchor): Point | null => {
@@ -336,6 +349,8 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       if (rulerStart && rulerEnd) {
         renderRulerOverlay(rc, rulerStart, rulerEnd);
       }
+
+      ctx.restore();
     };
 
     // Always keep latest redrawOverlay accessible to chart/resize subscriptions (no stale closures!)
