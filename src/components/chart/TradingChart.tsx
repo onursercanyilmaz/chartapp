@@ -437,6 +437,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
         },
         rightPriceScale: {
           borderColor: isDark ? '#2a2e39' : '#e0e3eb',
+          minimumWidth: 86,
           autoScale: preferences.autoScale,
           mode: preferences.logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
         },
@@ -543,6 +544,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
         },
         rightPriceScale: {
           borderColor: isDark ? '#2a2e39' : '#e0e3eb',
+          minimumWidth: 86,
           autoScale: preferences.autoScale,
           mode: preferences.logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
         },
@@ -854,6 +856,43 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       setRulerEnd(null);
     }, [activeTool, item.symbol]);
 
+    // Pad indicator series with leading whitespace entries so logical indices match main chart 1:1
+    const padSeriesToCandles = (points: Array<{ time: number; value: number }>) => {
+      const map = new Map(points.map((p) => [p.time, p.value]));
+      return candles.map((c) => {
+        const v = map.get(c.time);
+        return v !== undefined ? { time: c.time as Time, value: v } : { time: c.time as Time };
+      });
+    };
+
+    const padHistogramToCandles = (
+      points: Array<{ time: number; value: number; color: string }>
+    ) => {
+      const map = new Map(points.map((p) => [p.time, p]));
+      return candles.map((c) => {
+        const p = map.get(c.time);
+        return p !== undefined
+          ? { time: c.time as Time, value: p.value, color: p.color }
+          : { time: c.time as Time };
+      });
+    };
+
+    const syncSubPaneWithMain = (sub: IChartApi) => {
+      const mainRange = chartRef.current?.timeScale().getVisibleLogicalRange();
+      if (mainRange) {
+        sub.timeScale().setVisibleLogicalRange(mainRange);
+      } else {
+        sub.timeScale().fitContent();
+      }
+      const syncHandler = (range: any) => {
+        if (range) sub.timeScale().setVisibleLogicalRange(range);
+      };
+      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      return () => {
+        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+      };
+    };
+
     // RSI sub-pane
     useEffect(() => {
       const el = rsiContainerRef.current;
@@ -870,8 +909,8 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
           horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
         },
-        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
-        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', minimumWidth: 86 },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true, rightOffset: 8 },
       });
       const line = sub.addSeries(LineSeries, {
         color: rsiInd?.color ?? '#a855f7',
@@ -879,21 +918,12 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       });
       line.createPriceLine({ price: 70, color: '#ef5350', lineWidth: 1, lineStyle: 2 });
       line.createPriceLine({ price: 30, color: '#26a69a', lineWidth: 1, lineStyle: 2 });
-      line.setData(
-        calculateRSI(candles, rsiInd?.params.period ?? 14).map((p) => ({
-          time: p.time as Time,
-          value: p.value,
-        }))
-      );
-      sub.timeScale().fitContent();
-      const syncHandler = (range: any) => {
-        if (range) sub.timeScale().setVisibleLogicalRange(range);
-      };
-      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      line.setData(padSeriesToCandles(calculateRSI(candles, rsiInd?.params.period ?? 14)));
+      const unsync = syncSubPaneWithMain(sub);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
-        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        unsync();
         ro.disconnect();
         sub.remove();
       };
@@ -915,8 +945,8 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
           horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
         },
-        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
-        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', minimumWidth: 86 },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true, rightOffset: 8 },
       });
       const stoch = calculateStochRSI(
         candles,
@@ -936,17 +966,13 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       });
       kLine.createPriceLine({ price: 80, color: '#ef5350', lineWidth: 1, lineStyle: 2 });
       kLine.createPriceLine({ price: 20, color: '#26a69a', lineWidth: 1, lineStyle: 2 });
-      kLine.setData(stoch.k.map((p) => ({ time: p.time as Time, value: p.value })));
-      dLine.setData(stoch.d.map((p) => ({ time: p.time as Time, value: p.value })));
-      sub.timeScale().fitContent();
-      const syncHandler = (range: any) => {
-        if (range) sub.timeScale().setVisibleLogicalRange(range);
-      };
-      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      kLine.setData(padSeriesToCandles(stoch.k));
+      dLine.setData(padSeriesToCandles(stoch.d));
+      const unsync = syncSubPaneWithMain(sub);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
-        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        unsync();
         ro.disconnect();
         sub.remove();
       };
@@ -968,28 +994,19 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
           horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
         },
-        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
-        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', minimumWidth: 86 },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true, rightOffset: 8 },
       });
       const atrLine = sub.addSeries(LineSeries, {
         color: ind?.color ?? '#06b6d4',
         lineWidth: 2,
       });
-      atrLine.setData(
-        calculateATR(candles, ind?.params.period ?? 14).map((p) => ({
-          time: p.time as Time,
-          value: p.value,
-        }))
-      );
-      sub.timeScale().fitContent();
-      const syncHandler = (range: any) => {
-        if (range) sub.timeScale().setVisibleLogicalRange(range);
-      };
-      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      atrLine.setData(padSeriesToCandles(calculateATR(candles, ind?.params.period ?? 14)));
+      const unsync = syncSubPaneWithMain(sub);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
-        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        unsync();
         ro.disconnect();
         sub.remove();
       };
@@ -1011,8 +1028,8 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
           vertLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
           horzLines: { color: isDark ? 'rgba(42,46,57,0.4)' : '#f0f3fa' },
         },
-        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb' },
-        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true },
+        rightPriceScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', minimumWidth: 86 },
+        timeScale: { borderColor: isDark ? '#2a2e39' : '#e0e3eb', timeVisible: true, rightOffset: 8 },
       });
       const macdData = calculateMACD(
         candles,
@@ -1023,18 +1040,14 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       const hist = sub.addSeries(HistogramSeries, { priceLineVisible: false });
       const mLine = sub.addSeries(LineSeries, { color: '#2962ff', lineWidth: 1, priceLineVisible: false });
       const sLine = sub.addSeries(LineSeries, { color: '#f59e0b', lineWidth: 1, priceLineVisible: false });
-      hist.setData(macdData.histogram.map((p) => ({ ...p, time: p.time as Time })));
-      mLine.setData(macdData.macd.map((p) => ({ time: p.time as Time, value: p.value })));
-      sLine.setData(macdData.signal.map((p) => ({ time: p.time as Time, value: p.value })));
-      sub.timeScale().fitContent();
-      const syncHandler = (range: any) => {
-        if (range) sub.timeScale().setVisibleLogicalRange(range);
-      };
-      chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(syncHandler);
+      hist.setData(padHistogramToCandles(macdData.histogram));
+      mLine.setData(padSeriesToCandles(macdData.macd));
+      sLine.setData(padSeriesToCandles(macdData.signal));
+      const unsync = syncSubPaneWithMain(sub);
       const ro = new ResizeObserver(() => sub.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
       return () => {
-        chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(syncHandler);
+        unsync();
         ro.disconnect();
         sub.remove();
       };
