@@ -21,7 +21,9 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
   const { updateDrawing, updateDrawingStyle, deleteDrawing, preferences } =
     useWorkspaceStore();
   const [showColors, setShowColors] = useState(false);
+  const [colorPos, setColorPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [editingText, setEditingText] = useState(false);
+  const [textPos, setTextPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [textDraft, setTextDraft] = useState(drawing.text ?? '');
 
   const isTextTool = ['text', 'callout', 'price_label'].includes(drawing.tool);
@@ -41,18 +43,28 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
   return (
     <div
       data-ui-overlay="true"
-      className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 max-w-[calc(100vw-64px)] overflow-x-auto rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl select-none"
+      className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-1 max-w-[calc(100vw-60px)] flex-wrap justify-center rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl select-none"
     >
       {/* Tool name badge */}
-      <span className="text-[11px] font-medium text-[var(--tv-text-muted)] pr-1.5 mr-0.5 border-r border-[var(--tv-border)] hidden sm:inline">
+      <span className="shrink-0 text-[11px] font-medium text-[var(--tv-text-muted)] pr-1.5 mr-0.5 border-r border-[var(--tv-border)] hidden sm:inline">
         {t.tools[drawing.tool]}
       </span>
 
       {/* Color picker */}
-      <div className="relative">
+      <div className="relative shrink-0">
         <button
           type="button"
-          onClick={() => setShowColors((v) => !v)}
+          onClick={(e) => {
+            if (!showColors) {
+              const r = e.currentTarget.getBoundingClientRect();
+              setColorPos({
+                top: r.bottom + 6,
+                left: Math.max(8, Math.min(r.left, window.innerWidth - 160)),
+              });
+            }
+            setShowColors((v) => !v);
+            setEditingText(false);
+          }}
           className="tv-btn h-7 px-1.5"
           title={t.color}
         >
@@ -62,7 +74,11 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
           />
         </button>
         {showColors && (
-          <div className="absolute left-0 top-8 p-2 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl grid grid-cols-5 gap-1.5 z-50">
+          <div
+            data-ui-overlay="true"
+            style={{ top: colorPos.top, left: colorPos.left }}
+            className="fixed p-2 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-2xl grid grid-cols-5 gap-1.5 z-50"
+          >
             {QUICK_COLORS.map((c) => (
               <button
                 key={c}
@@ -87,7 +103,7 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
         onChange={(e) =>
           updateDrawingStyle(symbol, drawing.id, { lineWidth: Number(e.target.value) })
         }
-        className="h-7 px-1 rounded bg-[var(--tv-input)] border border-[var(--tv-border)] text-[11px] text-[var(--tv-text)] cursor-pointer"
+        className="shrink-0 h-7 px-1.5 rounded bg-[var(--tv-input)] border border-[var(--tv-border)] text-[11px] text-[var(--tv-text)] cursor-pointer"
         title={t.lineWidth}
       >
         {[1, 2, 3, 4, 6].map((w) => (
@@ -118,12 +134,20 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
 
       {/* Text edit */}
       {isTextTool && (
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              if (!editingText) {
+                const r = e.currentTarget.getBoundingClientRect();
+                setTextPos({
+                  top: r.bottom + 6,
+                  left: Math.max(8, Math.min(r.left, window.innerWidth - 232)),
+                });
+              }
               setTextDraft(drawing.text ?? '');
               setEditingText((v) => !v);
+              setShowColors(false);
             }}
             className="tv-btn h-7 w-7"
             title={t.editText}
@@ -131,7 +155,11 @@ export function FloatingToolbar({ drawing, symbol }: FloatingToolbarProps) {
             <Type className="w-3.5 h-3.5" />
           </button>
           {editingText && (
-            <div className="absolute left-0 top-8 p-2 w-56 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-xl flex flex-col gap-1.5 z-50">
+            <div
+              data-ui-overlay="true"
+              style={{ top: textPos.top, left: textPos.left }}
+              className="fixed p-2 w-56 rounded-md bg-[var(--tv-panel)] border border-[var(--tv-border)] shadow-2xl flex flex-col gap-1.5 z-50"
+            >
               <input
                 type="text"
                 value={textDraft}
