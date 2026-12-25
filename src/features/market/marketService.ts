@@ -162,6 +162,21 @@ export async function fetchQuoteForItem(item: WatchlistItem): Promise<LiveQuote 
   }
 }
 
+export function getPricePrecision(price: number | undefined | null): {
+  precision: number;
+  minMove: number;
+} {
+  if (price === undefined || price === null || Number.isNaN(price) || price === 0) {
+    return { precision: 2, minMove: 0.01 };
+  }
+  const abs = Math.abs(price);
+  if (abs >= 10) return { precision: 2, minMove: 0.01 };
+  if (abs >= 1) return { precision: 3, minMove: 0.001 };
+  if (abs >= 0.1) return { precision: 4, minMove: 0.0001 };
+  if (abs >= 0.001) return { precision: 6, minMove: 0.000001 };
+  return { precision: 8, minMove: 0.00000001 };
+}
+
 export function formatPrice(price: number | undefined | null): string {
   if (price === undefined || price === null || Number.isNaN(price)) return '—';
   const abs = Math.abs(price);
@@ -169,7 +184,8 @@ export function formatPrice(price: number | undefined | null): string {
   if (abs >= 10) return price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (abs >= 1) return price.toFixed(2);
   if (abs >= 0.01) return price.toFixed(4);
-  return price.toFixed(5);
+  if (abs >= 0.0001) return price.toFixed(6);
+  return price.toFixed(8);
 }
 
 export function transformToHeikinAshi(candles: Candle[]): Candle[] {

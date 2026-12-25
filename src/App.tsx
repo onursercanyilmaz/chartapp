@@ -79,6 +79,7 @@ export function App() {
 
     const start = async () => {
       setConnectionStatus('connecting');
+      setCandles([]);
       const result = await loadCandlesForItem(activeItem, preferences.activeTimeframe);
       if (cancelled) return;
 

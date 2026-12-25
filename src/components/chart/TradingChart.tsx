@@ -33,6 +33,7 @@ import { useT, useWorkspaceStore } from '../../store/workspaceStore';
 import {
   formatCandleCountdown,
   formatPrice,
+  getPricePrecision,
   transformToHeikinAshi,
 } from '../../features/market/marketService';
 import {
@@ -140,6 +141,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
 
     const candlesRef = useRef<Candle[]>(candles);
     candlesRef.current = candles;
+    const fittedKeyRef = useRef<string>('');
 
     const drawings = drawingsBySymbol[item.symbol] ?? [];
     const indicators = indicatorsBySymbol[item.symbol] ?? [];
@@ -634,7 +636,29 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
     useEffect(() => {
       const chart = chartRef.current;
       const main = mainSeriesRef.current;
-      if (!chart || !main || candles.length === 0) return;
+      if (!chart || !main) return;
+
+      if (candles.length === 0) {
+        main.setData([]);
+        volumeSeriesRef.current?.setData([]);
+        for (const s of overlaySeriesRefs.current) {
+          try {
+            chart.removeSeries(s);
+          } catch {
+            // ignore
+          }
+        }
+        overlaySeriesRefs.current = [];
+        redrawRef.current();
+        return;
+      }
+
+      // Dynamically match price axis precision for sub-dollar / meme / FX assets
+      const lastClose = candles[candles.length - 1]?.close;
+      const { precision, minMove } = getPricePrecision(lastClose);
+      main.applyOptions({
+        priceFormat: { type: 'price', precision, minMove },
+      });
 
       const ct = preferences.chartType;
       const source = ct === 'heikin_ashi' ? transformToHeikinAshi(candles) : candles;
@@ -651,6 +675,22 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
             close: c.close,
           }))
         );
+      }
+
+      // Reset visible range & autoScale whenever the user switches symbol or timeframe
+      // so the new asset never appears blank, shifted off-screen, or squished to the old price range.
+      const viewKey = `${item.symbol}|${preferences.activeTimeframe}`;
+      if (fittedKeyRef.current !== viewKey) {
+        fittedKeyRef.current = viewKey;
+        chart.priceScale('right').applyOptions({ autoScale: true });
+        if (candles.length > 180) {
+          chart.timeScale().setVisibleLogicalRange({
+            from: candles.length - 180,
+            to: candles.length + 8,
+          });
+        } else {
+          chart.timeScale().fitContent();
+        }
       }
 
       if (volumeSeriesRef.current) {
@@ -799,7 +839,7 @@ export const TradingChart = forwardRef<TradingChartHandle, TradingChartProps>(
       }
 
       redrawOverlay();
-    }, [candles, preferences.chartType, preferences.showVolume, indicators]);
+    }, [candles, item.symbol, preferences.activeTimeframe, preferences.chartType, preferences.showVolume, indicators]);
 
     // Redraw overlay whenever drawings / selection / preview changes
     useEffect(() => {

@@ -5,6 +5,7 @@ import { getTimeframeSeconds } from './providers/coinbase';
 import {
   formatCandleCountdown,
   formatPrice,
+  getPricePrecision,
   getSymbolPriceDivisor,
   scaleCandle,
   transformToHeikinAshi,
@@ -93,5 +94,12 @@ describe('Market Utilities & Providers', () => {
     );
     expect(gram.close).toBeCloseTo(184552 / 31.1034768, 4);
     expect(gram.volume).toBeCloseTo(10 * 31.1034768, 4);
+  });
+
+  it('computes dynamic price precision and formats sub-cent crypto tokens accurately', () => {
+    expect(getPricePrecision(95000)).toEqual({ precision: 2, minMove: 0.01 });
+    expect(getPricePrecision(0.7535)).toEqual({ precision: 4, minMove: 0.0001 });
+    expect(getPricePrecision(0.00001234)).toEqual({ precision: 8, minMove: 0.00000001 });
+    expect(formatPrice(0.00001234)).toBe('0.00001234');
   });
 });
